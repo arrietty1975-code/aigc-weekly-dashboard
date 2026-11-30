@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIGC 周度转化效果监测看板</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--ink:#1d2129;--ink2:#4e5969;--ink3:#86909c;--line:#e5e6eb;--line2:#f0f1f4;
+  --neg:#c8463c;--neg-bg:#fbeceb;--pos:#2f8f6b;--pos-bg:#e8f4ef;--warn:#c98a12;--warn-bg:#fdf4e2;
+  --accent:#3b6fd8;--ugc:#9aa3ad;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 24px 48px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:16px;margin:0 0 4px}
+h3{font-size:14px;margin:0 0 8px;color:var(--ink)}
+.sub{color:var(--ink3);font-size:12.5px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.ctrl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ctrl label{font-size:12px;color:var(--ink2)}
+select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin-bottom:16px}
+section.open{background:none;border:none;padding:4px 2px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi.main{border-color:var(--ink)}
+.kpi .v{font-size:22px;font-weight:600;letter-spacing:-.3px}
+.kpi .l{font-size:12px;color:var(--ink3)}
+.kpi .d{font-size:12.5px;font-weight:600;margin-top:2px}
+.neg{color:var(--neg)}.pos{color:var(--pos)}.mut{color:var(--ink3)}.warn{color:var(--warn)}
+.summary{font-size:14.5px;line-height:1.8}
+.summary b{font-weight:600}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.grid2.wide{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.cap{font-size:11.5px;color:var(--ink3);margin-top:6px}
+.desc{font-size:12.5px;color:var(--ink2);margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font-weight:500;color:var(--ink3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td.r,th.r{text-align:right}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f7f8fa}
+tr.sel td{background:#eef3fd}
+.bar{display:flex;align-items:center;height:14px;width:160px}
+.bar .half{width:50%;height:100%;display:flex}
+.bar .half.l{justify-content:flex-end;border-right:1px solid var(--line)}
+.bar i{display:block;height:10px;margin-top:2px;border-radius:2px}
+.alerts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.alert{border:1px solid var(--line);border-radius:8px;padding:12px 14px;border-left-width:3px}
+.alert.red{border-left-color:var(--neg);background:var(--neg-bg)}
+.alert.yellow{border-left-color:var(--warn);background:var(--warn-bg)}
+.alert.green{border-left-color:var(--pos)}
+.alert .t{font-weight:600;font-size:13px}
+.alert .m{font-size:12px;color:var(--ink2);margin-top:2px}
+.alert .a{font-size:12px;color:var(--ink);margin-top:6px}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;margin-left:6px;font-weight:500}
+.tag.red{background:var(--neg);color:#fff}.tag.yellow{background:var(--warn);color:#fff}.tag.green{background:var(--pos);color:#fff}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin-bottom:4px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.heat td{text-align:right;font-variant-numeric:tabular-nums}
+.heat td:first-child{text-align:left}
+.lens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:4px}
+.lens .it{border-top:1px solid var(--line);padding-top:10px}
+.lens .it .v{font-size:18px;font-weight:600}
+.lens .it .l{font-size:12px;color:var(--ink3)}
+ul.def{margin:0;padding-left:18px;color:var(--ink2);font-size:12.5px}
+ul.def li{margin:3px 0}
+svg text{font-family:inherit}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.grid2,.grid2.wide{grid-template-columns:1fr}.alerts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>AIGC 周度转化效果监测看板</h1>
+      <div class="sub">核心结果指标：AIGC 周总阅读时长（万分钟）· 周一至周日 · 数据：<span id="range"></span></div>
+    </div>
+    <div class="ctrl">
+      <label>监测周</label><select id="wk"></select>
+      <label>对比基期</label>
+      <select id="base"><option value="prev">上周</option><option value="avg4">前 4 周均值</option></select>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="open" style="margin-top:14px">
+    <div class="summary" id="summary"></div>
+  </section>
+
+  <section>
+    <h2>指标影响关系与本周贡献</h2>
+    <p class="desc">总时长 = 大盘曝光 × AIGC 曝光份额 × 千曝时长；千曝时长 = Σ 渠道曝光占比 × 渠道点击率 × 渠道单点击时长。实线为乘法关系，贡献可精确相加；虚线是对千曝时长的两种交叉切法（UGC 对照、内容新鲜度），用于判断原因，不与实线重复相加。“拉动”= 该因子贡献 ÷ 基期总时长。</p>
+    <div id="tree"></div>
+  </section>
+
+  <section>
+    <div class="grid2 wide">
+      <div>
+        <h3>总时长变化瀑布（万分钟）</h3>
+        <div id="wf"></div>
+        <div class="cap">纵轴：AIGC 周总时长（万分钟，非零起点）· 横轴：基期 → 各因子贡献 → 本周 · LMDI 对数均值分解，各项加总等于总变化</div>
+      </div>
+      <div>
+        <h3>因子贡献排行（细到渠道）</h3>
+        <div id="rank"></div>
+        <div class="cap">按贡献绝对值排序 · 单位：万分钟 · 红色拖累、绿色拉动</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>效率归因：是大盘的问题，还是 AIGC 自己的问题</h2>
+    <p class="desc">千曝时长的变化可以从两个独立的角度切：一是和 UGC 对照，UGC 同期的千曝变化视为“大盘共性”（用户活跃、季节、推荐策略整体调整），剩余部分才是“AIGC 特有”；二是按内容新鲜度切，看是新内容（发布 0–7 天）占比变了，还是新、老内容各自的效率变了。</p>
+    <div class="grid2">
+      <div>
+        <h3>UGC 对照</h3>
+        <div id="ugc"></div>
+        <div class="cap">单位：万分钟（对总时长的贡献）· 大盘共性 = 按 UGC 千曝变化率折算 · AIGC 特有 = 千曝贡献 − 大盘共性</div>
+      </div>
+      <div>
+        <h3>内容新鲜度</h3>
+        <div id="fresh"></div>
+        <div class="cap">单位：万分钟 · 新内容 = 发布 0–7 天，老内容 = 8 天以上 · 按发布后天数底表计算，与渠道口径的千曝略有差异，差额单列</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>本周预警</h2>
+    <p class="desc">按下列规则自动判定，阈值为建议值，可按业务目标调整。</p>
+    <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section>
+    <h2>逐周贡献热力表（每周对比上周，万分钟）</h2>
+    <p class="desc">每一行是该周相对上一周的拆解，颜色越深贡献越大。点击某一行可切换监测周。</p>
+    <div id="heat" style="overflow-x:auto"></div>
+  </section>
+
+  <section>
+    <h2>趋势</h2>
+    <div class="grid2">
+      <div>
+        <h3>千曝时长：AIGC vs UGC</h3>
+        <div id="c1"></div>
+        <div class="cap">纵轴：千曝时长（分钟）· 横轴：周起始日 · 全站 · 竖线为当前监测周</div>
+      </div>
+      <div>
+        <h3>AIGC 曝光份额与新内容曝光占比</h3>
+        <div id="c2"></div>
+        <div class="cap">纵轴：占比（%）· 横轴：周起始日 · 份额 = AIGC 曝光 ÷ 全站内容曝光；新内容 = 发布 0–7 天</div>
+      </div>
+      <div>
+        <h3>AIGC 周总时长</h3>
+        <div id="c3"></div>
+        <div class="cap">纵轴：万分钟 · 横轴：周起始日 · 全站</div>
+      </div>
+      <div>
+        <h3>AIGC 周发布量与日均有曝光文章数</h3>
+        <div id="c4"></div>
+        <div class="cap">纵轴：篇（发布量为周合计，有曝光文章数为日均）· 横轴：周起始日</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>口径说明</h2>
+    <ul class="def">
+      <li>总时长 = AIGC 内容周阅读时长合计（分钟）；千曝时长 = 时长 ÷ 曝光 × 1000 = 点击率 × 单点击时长（分钟）× 1000。</li>
+      <li>大盘曝光 = AIGC 曝光 ÷ AIGC 曝光占比，即全站内容曝光；AIGC 份额 = AIGC 曝光 ÷ 大盘曝光。</li>
+      <li>渠道分首页、搜索、其他（全站减首页减搜索）。渠道结构 = 各渠道曝光在 AIGC 曝光中的占比。</li>
+      <li>分解方法：LMDI 对数均值迪氏分解。总变化 = 大盘流量 + 份额 + 渠道结构 + 点击率 + 单点击时长，各项精确相加、无残差，且不依赖因子顺序。</li>
+      <li>大盘共性 = 基期总时长的对数均值 × ln(UGC 本期千曝 ÷ UGC 基期千曝)；AIGC 特有 = 效率贡献 − 大盘共性。</li>
+      <li>周为周一至周日，只保留完整 7 天的周。数据来源：<code>261109-全站转化大数-看趋势.xlsx</code>、<code>261110-AIGC分发布天数每日表现.xlsx</code>。</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const D = [{"w":"08/03–08/09","SE":188720810,"A":{"pub":75645,"arts":323455,"ch":[[49756742,2761284,2432236],[8317636,334401,244799],[1999642,100606,74215]]},"U":{"pub":36105,"arts":611220,"ch":[[93050567,4437815,3828469],[14935783,605869,408782],[7667121,389335,373344]]},"N":[36973000,1681732,23100000,1069710]},{"w":"08/10–08/16","SE":183429633,"A":{"pub":54313,"arts":297276,"ch":[[50275213,2960709,2821972],[8461035,346987,263738],[2120870,111094,89814]]},"U":{"pub":38225,"arts":607190,"ch":[[87302647,4068045,3592396],[16161417,633660,421251],[7490595,381497,368575]]},"N":[39733000,2248257,21123000,926867]},{"w":"08/17–08/23","SE":166467377,"A":{"pub":80728,"arts":304306,"ch":[[53069936,3567616,3569351],[8603732,360412,293182],[2427750,131199,108778]]},"U":{"pub":36545,"arts":608271,"ch":[[68840601,3378499,2863603],[16128014,623792,410115],[7243869,357980,359610]]},"N":[44091000,3041202,20012000,930218]},{"w":"08/24–08/30","SE":176820476,"A":{"pub":54490,"arts":307609,"ch":[[67708541,4614383,4664910],[8360932,363711,318534],[2660156,144506,124094]]},"U":{"pub":40027,"arts":640173,"ch":[[64515672,3077971,2555418],[16525518,627299,410788],[6947607,348229,354883]]},"N":[53472000,3756452,25253000,1351383]},{"w":"08/31–09/06","SE":192898519,"A":{"pub":32546,"arts":273316,"ch":[[74515968,4684858,4630290],[8319711,361636,329055],[2498431,127605,109592]]},"U":{"pub":30260,"arts":659667,"ch":[[71703106,3512388,3006022],[17844155,658498,428670],[7181218,364043,379993]]},"N":[47030000,2885390,38305000,2183294]},{"w":"09/07–09/13","SE":195269195,"A":{"pub":29963,"arts":268192,"ch":[[78641559,4779341,4799673],[8381696,350843,322968],[2434174,125414,113723]]},"U":{"pub":29053,"arts":684189,"ch":[[65869978,3243822,2891926],[18893710,648033,409840],[7068386,351518,372524]]},"N":[44985000,2890129,44470000,2346452]},{"w":"09/14–09/20","SE":189477550,"A":{"pub":29627,"arts":261398,"ch":[[73748695,4462782,4464242],[8494596,344635,321853],[2340054,124343,112919]]},"U":{"pub":27580,"arts":675584,"ch":[[68193250,3160487,2724824],[19174563,631885,392520],[7041019,343005,371819]]},"N":[49993000,3088133,34591000,1810920]},{"w":"09/21–09/27","SE":181489532,"A":{"pub":31013,"arts":254929,"ch":[[71656314,4176409,4046081],[9084967,366960,347597],[2378900,120895,107487]]},"U":{"pub":25039,"arts":625106,"ch":[[67208783,3007245,2693726],[16115110,553779,352513],[6439435,317734,339232]]},"N":[55076000,3119458,28047000,1382537]},{"w":"09/28–10/04","SE":184736632,"A":{"pub":30437,"arts":245400,"ch":[[78564643,4219831,4122130],[8736822,361128,317530],[2198595,112250,135566]]},"U":{"pub":24333,"arts":603433,"ch":[[67501972,2889716,2458089],[14544292,511048,305412],[6193626,308283,354001]]},"N":[59153000,3166549,30347000,1409032]},{"w":"10/05–10/11","SE":205563415,"A":{"pub":32075,"arts":257997,"ch":[[78778524,3869984,3721434],[10128102,411236,329453],[2176723,101559,163314]]},"U":{"pub":24018,"arts":637446,"ch":[[83628969,3670847,3355348],[17259290,601309,322171],[6115648,301222,381983]]},"N":[57970000,2755787,33115000,1458323]},{"w":"10/12–10/18","SE":214123414,"A":{"pub":34669,"arts":278459,"ch":[[69850935,3440387,3136984],[13356669,483140,436076],[2288220,91870,90882]]},"U":{"pub":27613,"arts":647931,"ch":[[92466627,3996152,3590519],[19974135,666570,422866],[6271051,277515,336363]]},"N":[54881000,2441484,30615000,1222803]},{"w":"10/19–10/25","SE":251513100,"A":{"pub":34747,"arts":290705,"ch":[[82906797,3754719,3288706],[18756901,619964,539648],[2586743,101876,80825]]},"U":{"pub":33282,"arts":722155,"ch":[[103053306,4070384,3324581],[25983424,804785,501078],[6891854,283281,347941]]},"N":[70126000,2697888,34125000,1210830]},{"w":"10/26–11/01","SE":243124045,"A":{"pub":33295,"arts":286752,"ch":[[76229486,3436912,2993203],[17621721,573199,500441],[2483054,106107,69296]]},"U":{"pub":31404,"arts":697683,"ch":[[106850130,4047447,3302261],[23983606,747468,483126],[6929165,284471,346884]]},"N":[59793000,2275137,36544000,1287905]},{"w":"11/02–11/08","SE":206564963,"A":{"pub":27515,"arts":292001,"ch":[[62085247,3167232,2745995],[16108351,556068,479614],[2353045,94694,67436]]},"U":{"pub":31610,"arts":738687,"ch":[[85546361,3649865,2916278],[25324671,821058,517438],[6343903,274229,360476]]},"N":[43165000,1809818,37382000,1482935]}];
+const COLORS={neg:'#c8463c',pos:'#2f8f6b',acc:'#3b6fd8',ugc:'#9aa3ad',warn:'#c98a12',ink:'#1d2129',ink2:'#4e5969',ink3:'#86909c',line:'#e5e6eb',line2:'#f0f1f4'};
+const CH=['首页','搜索','其他'];
+
+const fmt=(x,d=1)=>Number(x).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(x,d=1)=>(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),d);
+const cls=x=>x>0?'pos':x<0?'neg':'mut';
+const pct=(a,b)=>(a/b-1)*100;
+
+function L(a,b){
+  if(a<=0||b<=0)return 0;
+  if(Math.abs(a-b)<1e-12*Math.max(a,b))return a;
+  return (a-b)/(Math.log(a)-Math.log(b));
+}
+function deepAvg(arr){
+  const f=arr[0];
+  if(typeof f==='number')return arr.reduce((s,x)=>s+x,0)/arr.length;
+  if(Array.isArray(f))return f.map((_,i)=>deepAvg(arr.map(a=>a[i])));
+  if(f&&typeof f==='object'){const o={};for(const k in f)o[k]=deepAvg(arr.map(a=>a[k]));return o;}
+  return f;
+}
+
+function M(r){
+  const sum=(ch,i)=>ch.reduce((s,x)=>s+x[i],0);
+  const A=r.A.ch,U=r.U.ch;
+  const E=sum(A,0),C=sum(A,1),T=sum(A,2);
+  const UE=sum(U,0),UC=sum(U,1),UT=sum(U,2);
+  const [ne,nd,oe,od]=r.N;
+  const m={w:r.w,SE:r.SE,E,C,T,k:T/E*1000,ctr:C/E,dpc:T/C*60,share:E/r.SE,
+    pub:r.A.pub,arts:r.A.arts,
+    UE,UT,uk:UT/UE*1000,uctr:UC/UE,udpc:UT/UC*60,ushare:UE/r.SE,
+    newShare:ne/(ne+oe),newK:nd/ne*1000,oldK:od/oe*1000,ageK:(nd+od)/(ne+oe)*1000,
+    ch:A.map(([e,c,t])=>({e,c,t,s:e/E,ctr:c/e,dpc:t/c*60,k:t/e*1000}))};
+  m.rel=m.k/m.uk;
+  return m;
+}
+
+function decomp(c,b){
+  const LT=L(c.T,b.T)/1e4;
+  const lk=L(c.k,b.k);
+  const o={dT:(c.T-b.T)/1e4,base:b.T/1e4};
+  o.traffic=LT*Math.log(c.SE/b.SE);
+  o.share=LT*Math.log(c.share/b.share);
+  o.eff=LT*Math.log(c.k/b.k);
+  o.mix=[];o.ctr=[];o.dpc=[];
+  for(let i=0;i<3;i++){
+    const x=c.ch[i],y=b.ch[i];
+    const w=L(x.s*x.k,y.s*y.k)/lk;
+    o.mix.push(LT*w*Math.log(x.s/y.s));
+    o.ctr.push(LT*w*Math.log(x.ctr/y.ctr));
+    o.dpc.push(LT*w*Math.log(x.dpc/y.dpc));
+  }
+  const S=a=>a.reduce((s,x)=>s+x,0);
+  o.mixT=S(o.mix);o.ctrT=S(o.ctr);o.dpcT=S(o.dpc);
+  o.common=LT*Math.log(c.uk/b.uk);
+  o.specific=o.eff-o.common;
+  const la=L(c.ageK,b.ageK);
+  const g=(w1,k1,w0,k0)=>L(w1*k1,w0*k0)/la;
+  const gn=g(c.newShare,c.newK,b.newShare,b.newK), go=g(1-c.newShare,c.oldK,1-b.newShare,b.oldK);
+  o.fStruct=LT*(gn*Math.log(c.newShare/b.newShare)+go*Math.log((1-c.newShare)/(1-b.newShare)));
+  o.fNew=LT*gn*Math.log(c.newK/b.newK);
+  o.fOld=LT*go*Math.log(c.oldK/b.oldK);
+  o.fGap=o.eff-(o.fStruct+o.fNew+o.fOld);
+  return o;
+}
+
+const MS=D.map(M);
+function baseOf(i,mode){
+  if(mode==='avg4'){const s=Math.max(0,i-4);return M(deepAvg(D.slice(s,i)));}
+  return MS[i-1];
+}
+function baseLabel(i,mode){
+  if(mode==='avg4'){const s=Math.max(0,i-4);return `前 ${i-s} 周均值`;}
+  return `上周 ${D[i-1].w}`;
+}
+
+const wkSel=document.getElementById('wk'),baseSel=document.getElementById('base');
+D.forEach((r,i)=>{if(i>0){const o=document.createElement('option');o.value=i;o.textContent=r.w;wkSel.appendChild(o);}});
+wkSel.value=D.length-1;
+document.getElementById('range').textContent=`${D[0].w.split('–')[0]} – ${D[D.length-1].w.split('–')[1]}，共 ${D.length} 周`;
+
+function el(id){return document.getElementById(id);}
+function svg(w,h,inner){return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;display:block">${inner}</svg>`;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+
+function renderKpis(c,b){
+  const items=[
+    {l:'AIGC 周总时长（万分钟）',v:fmt(c.T/1e4,1),d:pct(c.T,b.T),u:'%',main:true},
+    {l:'千曝时长（分钟）',v:fmt(c.k,2),d:pct(c.k,b.k),u:'%'},
+    {l:'点击率',v:fmt(c.ctr*100,2)+'%',d:(c.ctr-b.ctr)*100,u:'pp',dd:2},
+    {l:'单点击时长（秒）',v:fmt(c.dpc,1),d:c.dpc-b.dpc,u:'秒'},
+    {l:'AIGC 曝光份额',v:fmt(c.share*100,1)+'%',d:(c.share-b.share)*100,u:'pp'},
+    {l:'AIGC / UGC 效率比',v:fmt(c.rel,2),d:c.rel-b.rel,u:'',dd:2},
+  ];
+  el('kpis').innerHTML=items.map(x=>`<div class="kpi${x.main?' main':''}"><div class="v">${x.v}</div><div class="l">${x.l}</div><div class="d ${cls(x.d)}">${sg(x.d,x.dd??1)}${x.u}</div></div>`).join('');
+}
+
+function factorList(o){
+  return [
+    {k:'大盘流量',v:o.traffic},{k:'AIGC 份额',v:o.share},{k:'渠道结构',v:o.mixT},{k:'点击率',v:o.ctrT},{k:'单点击时长',v:o.dpcT}];
+}
+
+function renderSummary(c,b,o,i,mode){
+  const fs=factorList(o).sort((x,y)=>x.v-y.v);
+  const drags=fs.filter(x=>x.v<0).slice(0,2),pulls=fs.filter(x=>x.v>0).sort((x,y)=>y.v-x.v).slice(0,2);
+  const t=x=>`${x.k}（${sg(x.v,1)}）`;
+  const dir=o.dT>=0?'增加':'减少';
+  let s=`<b>${c.w}</b> AIGC 周总时长 <b>${fmt(c.T/1e4,1)} 万分钟</b>，较${baseLabel(i,mode)}${dir} <b class="${cls(o.dT)}">${fmt(Math.abs(o.dT),1)} 万分钟（${sg(pct(c.T,b.T),1)}%）</b>。`;
+  if(drags.length)s+=` 主要拖累：${drags.map(t).join('、')}；`;
+  if(pulls.length)s+=` 主要拉动：${pulls.map(t).join('、')}。`;
+  const judge=Math.abs(o.specific)<Math.abs(o.common)?'以大盘共性为主':'以 AIGC 自身变化为主';
+  s+=`<br>效率贡献 ${sg(o.eff,1)} 万分钟，其中大盘共性 ${sg(o.common,1)}、AIGC 特有 <b class="${cls(o.specific)}">${sg(o.specific,1)}</b>，${judge}。`;
+  const fbig=[{k:'新鲜度结构',v:o.fStruct},{k:'新内容效率',v:o.fNew},{k:'老内容效率',v:o.fOld}].sort((x,y)=>Math.abs(y.v)-Math.abs(x.v))[0];
+  s+=` 从新鲜度看，影响最大的是${fbig.k}（${sg(fbig.v,1)}），新内容曝光占比 ${fmt(c.newShare*100,1)}%（${sg((c.newShare-b.newShare)*100,1)}pp）。`;
+  el('summary').innerHTML=s;
+}
+
+function renderTree(c,b,o){
+  const NW=200,NH=88;
+  const nodes=[
+    {id:'T',x:500,y:10,t:'AIGC 周总时长',v:`${fmt(c.T/1e4,1)} 万分钟`,d:`${sg(pct(c.T,b.T),1)}%`,ct:o.dT,root:true},
+    {id:'SE',x:40,y:150,t:'大盘曝光（全站内容）',v:`${fmt(c.SE/1e8,2)} 亿`,d:`${sg(pct(c.SE,b.SE),1)}%`,ct:o.traffic},
+    {id:'SH',x:290,y:150,t:'AIGC 曝光份额',v:`${fmt(c.share*100,1)}%`,d:`${sg((c.share-b.share)*100,1)}pp`,ct:o.share},
+    {id:'K',x:720,y:150,t:'千曝时长（效率）',v:`${fmt(c.k,2)} 分钟`,d:`${sg(pct(c.k,b.k),1)}%`,ct:o.eff},
+    {id:'MX',x:500,y:300,t:'渠道结构',v:`首页占 ${fmt(c.ch[0].s*100,1)}%`,d:`${sg((c.ch[0].s-b.ch[0].s)*100,1)}pp`,ct:o.mixT},
+    {id:'CTR',x:720,y:300,t:'点击率',v:`${fmt(c.ctr*100,2)}%`,d:`${sg((c.ctr-b.ctr)*100,2)}pp`,ct:o.ctrT},
+    {id:'DPC',x:940,y:300,t:'单点击时长',v:`${fmt(c.dpc,1)} 秒`,d:`${sg(c.dpc-b.dpc,1)} 秒`,ct:o.dpcT},
+    {id:'UG',x:40,y:300,t:'UGC 对照',v:`大盘共性 ${sg(o.common,1)}`,d:`AIGC 特有 ${sg(o.specific,1)}`,ct:o.specific,lens:true},
+    {id:'FR',x:270,y:300,t:'内容新鲜度',v:`新内容占 ${fmt(c.newShare*100,1)}%`,d:`${sg((c.newShare-b.newShare)*100,1)}pp`,ct:o.fStruct,lens:true},
+  ];
+  const by=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  const edges=[['T','SE'],['T','SH'],['T','K'],['K','MX'],['K','CTR'],['K','DPC'],['K','UG',1],['K','FR',1]];
+  const base=o.base;
+  let s='';
+  edges.forEach(([a,z,d])=>{
+    const A=by[a],Z=by[z];
+    const x1=A.x+NW/2,y1=A.y+NH,x2=Z.x+NW/2,y2=Z.y,my=(y1+y2)/2;
+    s+=`<path d="M${x1} ${y1} C${x1} ${my},${x2} ${my},${x2} ${y2}" fill="none" stroke="${d?COLORS.ink3:'#c9cdd4'}" stroke-width="1.2" ${d?'stroke-dasharray="4 4"':''}/>`;
+  });
+  s+=`<text x="${by.T.x+NW/2+14}" y="130" font-size="11" fill="${COLORS.ink3}">× 相乘</text>`;
+  s+=`<text x="${by.K.x+NW/2+14}" y="275" font-size="11" fill="${COLORS.ink3}">Σ 渠道相乘</text>`;
+  nodes.forEach(n=>{
+    const col=n.ct>0?COLORS.pos:n.ct<0?COLORS.neg:COLORS.ink3;
+    const lift=n.ct/base*100;
+    s+=`<g transform="translate(${n.x},${n.y})">
+      <rect width="${NW}" height="${NH}" rx="7" fill="${n.root?'#f2f5fc':'#fff'}" stroke="${n.root?COLORS.acc:COLORS.line}" ${n.lens?'stroke-dasharray="4 3"':''}/>
+      <rect x="0" y="12" width="3" height="${NH-24}" fill="${col}"/>
+      <text x="14" y="22" font-size="12.5" font-weight="600" fill="${COLORS.ink}">${esc(n.t)}</text>
+      <text x="14" y="42" font-size="12" fill="${COLORS.ink2}">${esc(n.v)}</text>
+      <text x="${NW-12}" y="42" font-size="12" text-anchor="end" fill="${COLORS.ink3}">${esc(n.d)}</text>
+      <text x="14" y="66" font-size="12.5" font-weight="600" fill="${col}">${n.lens&&n.id==='UG'?'AIGC 特有':(n.id==='FR'?'结构贡献':'贡献')} ${sg(n.ct,1)} 万分钟</text>
+      <text x="14" y="81" font-size="11" fill="${COLORS.ink3}">拉动 ${sg(lift,2)}%</text>
+    </g>`;
+  });
+  el('tree').innerHTML=svg(1160,400,s);
+}
+
+function renderWaterfall(c,b,o){
+  const steps=[{l:'基期',v:b.T/1e4,tot:1},{l:'大盘流量',v:o.traffic},{l:'AIGC 份额',v:o.share},{l:'渠道结构',v:o.mixT},{l:'点击率',v:o.ctrT},{l:'单点击时长',v:o.dpcT},{l:'本周',v:c.T/1e4,tot:1}];
+  let run=0;const bars=steps.map(s=>{let lo,hi;if(s.tot){run=s.v;lo=0;hi=s.v;}else{const n=run+s.v;lo=Math.min(run,n);hi=Math.max(run,n);run=n;}return{...s,lo,hi};});
+  const vals=bars.flatMap(x=>x.tot?[x.hi]:[x.lo,x.hi]);
+  let mn=Math.min(...vals),mx=Math.max(...vals);const pad=(mx-mn)*0.6||mx*0.05;mn=Math.max(0,mn-pad);mx=mx+pad*0.5;
+  const W=560,H=260,m={l:52,r:10,t:22,b:36},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const y=v=>m.t+ph-(v-mn)/(mx-mn)*ph;const slot=pw/bars.length,bw=slot*0.58;
+  let s='';
+  for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,0)}</text>`;}
+  bars.forEach((b2,i)=>{
+    const x=m.l+slot*i+(slot-bw)/2;
+    const lo=b2.tot?mn:b2.lo;
+    const col=b2.tot?'#b8bec8':b2.v<0?COLORS.neg:COLORS.pos;
+    s+=`<rect x="${x}" y="${y(b2.hi)}" width="${bw}" height="${Math.max(1.5,y(lo)-y(b2.hi))}" rx="2" fill="${col}"/>`;
+    s+=`<text x="${x+bw/2}" y="${y(b2.hi)-6}" font-size="11" font-weight="600" text-anchor="middle" fill="${COLORS.ink}">${b2.tot?fmt(b2.v,0):sg(b2.v,1)}</text>`;
+    s+=`<text x="${x+bw/2}" y="${H-m.b+16}" font-size="11" text-anchor="middle" fill="${COLORS.ink2}">${b2.l}</text>`;
+  });
+  s+=`<text transform="translate(12,${m.t+ph/2}) rotate(-90)" font-size="10" text-anchor="middle" fill="${COLORS.ink3}">万分钟</text>`;
+  el('wf').innerHTML=svg(W,H,s);
+}
+
+function barCell(v,max){
+  const w=Math.min(100,Math.abs(v)/max*100);
+  const col=v<0?COLORS.neg:COLORS.pos;
+  return `<div class="bar"><div class="half l">${v<0?`<i style="width:${w}%;background:${col}"></i>`:''}</div><div class="half">${v>0?`<i style="width:${w}%;background:${col}"></i>`:''}</div></div>`;
+}
+
+function renderRank(c,b,o){
+  const rows=[
+    {f:'大盘流量',v:o.traffic,ch:`${sg(pct(c.SE,b.SE),1)}%`},
+    {f:'AIGC 份额',v:o.share,ch:`${sg((c.share-b.share)*100,1)}pp`},
+  ];
+  for(let i=0;i<3;i++){
+    rows.push({f:`${CH[i]} · 渠道占比`,v:o.mix[i],ch:`${sg((c.ch[i].s-b.ch[i].s)*100,1)}pp`});
+    rows.push({f:`${CH[i]} · 点击率`,v:o.ctr[i],ch:`${sg((c.ch[i].ctr-b.ch[i].ctr)*100,2)}pp`});
+    rows.push({f:`${CH[i]} · 单点击时长`,v:o.dpc[i],ch:`${sg(c.ch[i].dpc-b.ch[i].dpc,1)} 秒`});
+  }
+  rows.sort((x,y)=>Math.abs(y.v)-Math.abs(x.v));
+  const max=Math.max(...rows.map(r=>Math.abs(r.v)))||1;
+  el('rank').innerHTML=`<table><thead><tr><th>因子</th><th class="r">指标变化</th><th class="r">贡献</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.f}</td><td class="r mut">${r.ch}</td><td class="r ${cls(r.v)}"><b>${sg(r.v,1)}</b></td><td>${barCell(r.v,max)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function hbars(items){
+  const max=Math.max(...items.map(x=>Math.abs(x.v)))||1;
+  return `<table><tbody>${items.map(x=>`<tr><td>${x.l}</td><td class="r mut">${x.m||''}</td><td class="r ${cls(x.v)}"><b>${sg(x.v,1)}</b></td><td>${barCell(x.v,max)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function renderLens(c,b,o){
+  el('ugc').innerHTML=`<div class="lens">
+      <div class="it"><div class="v">${sg(pct(c.k,b.k),1)}%</div><div class="l">AIGC 千曝变化</div></div>
+      <div class="it"><div class="v">${sg(pct(c.uk,b.uk),1)}%</div><div class="l">UGC 千曝变化</div></div>
+      <div class="it"><div class="v">${fmt(c.rel,2)}</div><div class="l">AIGC / UGC 效率比（基期 ${fmt(b.rel,2)}）</div></div>
+    </div><div style="margin-top:12px">${hbars([
+      {l:'效率贡献合计',v:o.eff,m:`千曝 ${fmt(b.k,1)} → ${fmt(c.k,1)}`},
+      {l:'大盘共性',v:o.common,m:`UGC 千曝 ${fmt(b.uk,1)} → ${fmt(c.uk,1)}`},
+      {l:'AIGC 特有',v:o.specific,m:`效率比 ${fmt(b.rel,2)} → ${fmt(c.rel,2)}`},
+    ])}</div>`;
+  const items=[
+    {l:'新鲜度结构',v:o.fStruct,m:`新内容占比 ${fmt(b.newShare*100,1)}% → ${fmt(c.newShare*100,1)}%`},
+    {l:'新内容效率',v:o.fNew,m:`千曝 ${fmt(b.newK,1)} → ${fmt(c.newK,1)}`},
+    {l:'老内容效率',v:o.fOld,m:`千曝 ${fmt(b.oldK,1)} → ${fmt(c.oldK,1)}`},
+  ];
+  if(Math.abs(o.fGap)>=0.05)items.push({l:'口径差',v:o.fGap,m:'两张底表千曝差异'});
+  el('fresh').innerHTML=`<div class="lens">
+      <div class="it"><div class="v">${fmt(c.newShare*100,1)}%</div><div class="l">新内容曝光占比</div></div>
+      <div class="it"><div class="v">${fmt(c.newK,1)}</div><div class="l">新内容千曝（分钟）</div></div>
+      <div class="it"><div class="v">${fmt(c.oldK,1)}</div><div class="l">老内容千曝（分钟）</div></div>
+    </div><div style="margin-top:12px">${hbars(items)}</div>`;
+}
+
+function renderAlerts(c,b,o){
+  const kchg=pct(c.k,b.k),spec=Math.log(c.rel/b.rel)*100,sy=(c.ch[0].ctr-b.ch[0].ctr)*100,shareChg=(c.share-b.share)*100;
+  const A=[];
+  const lv=(red,yel)=>red?'red':yel?'yellow':'green';
+  A.push({lv:lv(kchg<-5,kchg<-2),t:'千曝时长',m:`较基期 ${sg(kchg,1)}%（红 < −5%，黄 < −2%）`,a:'看下方 UGC 对照判断是大盘还是 AIGC 自身。'});
+  A.push({lv:lv(spec<-3,spec<-1),t:'AIGC 相对 UGC 效率',m:`效率比变化 ${sg(spec,1)}%（红 < −3%，黄 < −1%）`,a:'AIGC 特有走弱：排查新上模型、模板、品类分布与推荐策略变更。'});
+  A.push({lv:lv(sy<-0.4,sy<-0.2),t:'首页点击率',m:`${fmt(b.ch[0].ctr*100,2)}% → ${fmt(c.ch[0].ctr*100,2)}%（红 < −0.4pp，黄 < −0.2pp）`,a:'首页是主渠道，点击率走低优先查标题、封面与高点击文章供给。'});
+  A.push({lv:lv(c.newShare<0.5,c.newShare<0.55),t:'新内容曝光占比',m:`${fmt(c.newShare*100,1)}%（红 < 50%，黄 < 55%）`,a:'占比偏低说明曝光在流向老内容，检查近 7 天发布与可分发供给。'});
+  A.push({lv:lv(false,shareChg>2&&kchg<0),t:'份额扩张与效率背离',m:`份额 ${sg(shareChg,1)}pp，千曝 ${sg(kchg,1)}%（黄：份额 +2pp 以上且千曝下降）`,a:'份额扩张但效率下降，可能是配额超出有效供给，考虑回调。'});
+  A.push({lv:lv(c.newK<c.oldK*0.95,c.newK<c.oldK),t:'新内容效率优势',m:`新 ${fmt(c.newK,1)} vs 老 ${fmt(c.oldK,1)}（红：新 < 老 × 95%，黄：新 < 老）`,a:'新内容没有效率优势，说明新发内容质量或匹配度在下降。'});
+  const name={red:'预警',yellow:'关注',green:'正常'};
+  A.sort((x,y)=>({red:0,yellow:1,green:2}[x.lv]-{red:0,yellow:1,green:2}[y.lv]));
+  el('alerts').innerHTML=A.map(x=>`<div class="alert ${x.lv}"><div class="t">${x.t}<span class="tag ${x.lv}">${name[x.lv]}</span></div><div class="m">${x.m}</div>${x.lv!=='green'?`<div class="a">${x.a}</div>`:''}</div>`).join('');
+}
+
+function renderHeat(sel){
+  const cols=[['dT','总变化'],['traffic','大盘流量'],['share','AIGC 份额'],['mixT','渠道结构'],['ctrT','点击率'],['dpcT','单点击时长'],['common','大盘共性'],['specific','AIGC 特有']];
+  const rows=[];for(let i=1;i<MS.length;i++)rows.push({i,o:decomp(MS[i],MS[i-1])});
+  const max=Math.max(...rows.flatMap(r=>cols.slice(1).map(([k])=>Math.abs(r.o[k]))));
+  const bg=v=>{const a=Math.min(1,Math.abs(v)/max)*0.55;return v<0?`rgba(200,70,60,${a})`:`rgba(47,143,107,${a})`;};
+  el('heat').innerHTML=`<table class="heat"><thead><tr><th>周</th><th class="r">本周总时长</th>${cols.map(([k,l],j)=>`<th class="r"${j===6?' style="border-left:1px solid #e5e6eb"':''}>${l}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="click${r.i===sel?' sel':''}" data-i="${r.i}"><td>${D[r.i].w}</td><td class="r">${fmt(MS[r.i].T/1e4,0)}</td>${cols.map(([k],j)=>`<td class="r" style="${j>0?`background:${bg(r.o[k])};`:''}${j===6?'border-left:1px solid #e5e6eb;':''}${j===0?`font-weight:600;color:${r.o[k]<0?COLORS.neg:COLORS.pos}`:''}">${sg(r.o[k],1)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  el('heat').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{wkSel.value=tr.dataset.i;baseSel.value='prev';render();});
+}
+
+function lineChart(id,cats,series,o={}){
+  const W=560,H=o.h||230,m={l:48,r:14,t:10,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const all=series.flatMap(s=>s.data);let mn=Math.min(...all),mx=Math.max(...all);
+  const pad=(mx-mn)*0.12||1;mn=o.zero?0:mn-pad;mx=mx+pad;
+  const x=i=>m.l+(cats.length===1?pw/2:pw*i/(cats.length-1)),y=v=>m.t+ph-(v-mn)/(mx-mn)*ph;
+  let s='';
+  for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,o.yd??0)}</text>`;}
+  if(o.sel!=null)s+=`<line x1="${x(o.sel)}" x2="${x(o.sel)}" y1="${m.t}" y2="${m.t+ph}" stroke="${COLORS.acc}" stroke-dasharray="3 3"/>`;
+  cats.forEach((c,i)=>{if(i%2===0||i===cats.length-1)s+=`<text x="${x(i)}" y="${H-m.b+16}" font-size="10" text-anchor="middle" fill="${COLORS.ink3}">${c}</text>`;});
+  series.forEach(se=>{
+    s+=`<path d="${se.data.map((v,i)=>`${i?'L':'M'}${x(i)} ${y(v)}`).join(' ')}" fill="none" stroke="${se.c}" stroke-width="2"/>`;
+    se.data.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="${i===o.sel?4:2.5}" fill="${se.c}"><title>${cats[i]} ${se.name}: ${fmt(v,o.vd??1)}${o.u||''}</title></circle>`;});
+  });
+  const leg=series.length>1?`<div class="legend">${series.map(se=>`<span style="--c:${se.c}">${se.name}</span>`).join('')}</div>`:'';
+  el(id).innerHTML=leg+svg(W,H,s);
+}
+function barChart(id,cats,vals,o={}){
+  const W=560,H=o.h||230,m={l:52,r:14,t:16,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const mx=Math.max(...vals)*1.12;const y=v=>m.t+ph-v/mx*ph;const slot=pw/cats.length,bw=slot*0.62;
+  let s='';
+  for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,0)}</text>`;}
+  vals.forEach((v,i)=>{const x=m.l+slot*i+(slot-bw)/2;s+=`<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" rx="2" fill="${i===o.sel?COLORS.acc:'#c3cad5'}"><title>${cats[i]}: ${fmt(v,0)}</title></rect>`;
+    if(i%2===0||i===cats.length-1)s+=`<text x="${x+bw/2}" y="${H-m.b+16}" font-size="10" text-anchor="middle" fill="${COLORS.ink3}">${cats[i]}</text>`;});
+  el(id).innerHTML=svg(W,H,s);
+}
+
+function renderTrends(sel){
+  const cats=D.map(r=>r.w.split('–')[0]);
+  lineChart('c1',cats,[{name:'AIGC 千曝时长',data:MS.map(m=>m.k),c:COLORS.acc},{name:'UGC 千曝时长',data:MS.map(m=>m.uk),c:COLORS.ugc}],{sel,u:' 分钟'});
+  lineChart('c2',cats,[{name:'AIGC 曝光份额',data:MS.map(m=>m.share*100),c:COLORS.acc},{name:'新内容（0–7 天）曝光占比',data:MS.map(m=>m.newShare*100),c:COLORS.warn}],{sel,u:'%'});
+  barChart('c3',cats,MS.map(m=>m.T/1e4),{sel});
+  lineChart('c4',cats,[{name:'周发布量',data:MS.map(m=>m.pub),c:COLORS.acc},{name:'日均有曝光文章数 ÷ 10',data:MS.map(m=>m.arts/10),c:COLORS.ugc}],{sel,vd:0,zero:true});
+}
+
+function render(){
+  const i=+wkSel.value,mode=baseSel.value;
+  const c=MS[i],b=baseOf(i,mode),o=decomp(c,b);
+  renderKpis(c,b);renderSummary(c,b,o,i,mode);renderTree(c,b,o);renderWaterfall(c,b,o);renderRank(c,b,o);renderLens(c,b,o);renderAlerts(c,b,o);renderHeat(i);renderTrends(i);
+}
+wkSel.onchange=render;baseSel.onchange=render;
+render();
+</script>
+</body>
+</html>
