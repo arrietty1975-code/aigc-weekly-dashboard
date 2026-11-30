@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AIGC 周度转化效果监测看板</title>
-<style>
+<style id="app">
 :root{
   --bg:#f6f7f9;--card:#fff;--ink:#1d2129;--ink2:#4e5969;--ink3:#86909c;--line:#e5e6eb;--line2:#f0f1f4;
   --neg:#c8463c;--neg-bg:#fbeceb;--pos:#2f8f6b;--pos-bg:#e8f4ef;--warn:#c98a12;--warn-bg:#fdf4e2;
@@ -99,9 +99,68 @@ tr[data-f]:hover td{background:#f7f8fa}
 .hint{font-size:12px;color:var(--ink3)}
 #jump{position:fixed;right:24px;bottom:24px;background:var(--ink);color:#fff;font-size:13px;padding:8px 14px;border-radius:20px;cursor:pointer;display:none;z-index:9}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.grid2,.grid2.wide,.fgrid{grid-template-columns:1fr}.alerts{grid-template-columns:1fr}}
+
+/* ===== 编辑模式 ===== */
+#editBtn{position:fixed;top:14px;right:16px;z-index:20;font:inherit;font-size:13px;padding:7px 14px;
+  background:#1d2129;color:#fff;border:none;border-radius:8px;cursor:pointer}
+#editBtn:hover{background:#333}
+#editBar{position:fixed;left:0;bottom:50px;z-index:15;display:none;gap:10px;align-items:center;
+  background:#fff;border:1px solid #e5e6eb;border-radius:0 8px 8px 0;border-left:none;padding:8px 14px;font-size:12px;color:#4e5969}
+#editBar.show{display:flex}
+#editBar .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+#editBar .on .dot{background:#2f8f6b}
+#editBar .u .dot{background:#c98a12}
+#editOverlay{position:fixed;inset:0;z-index:40;background:rgba(29,33,41,.5);display:flex;align-items:stretch;justify-content:center;padding:52px 24px 24px}
+#editOverlay[hidden]{display:none}
+.eo{background:#fff;border-radius:10px;border:1px solid #e5e6eb;width:min(920px,96vw);display:flex;flex-direction:column;overflow:hidden}
+.eo-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #e5e6eb;flex-wrap:wrap}
+.eo-tabs{display:flex;gap:4px}
+.eo-tabs button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;color:#4e5969}
+.eo-tabs button.on{background:#eef3fd;color:#3b6fd8;font-weight:600}
+.eo-actions{display:flex;gap:8px;align-items:center}
+.eo-actions button,.eo-foot button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid #e5e6eb;border-radius:6px;background:#fff;cursor:pointer;color:#1d2129}
+.eo-actions button.primary,.eo-foot button.primary{background:#3b6fd8;border-color:#3b6fd8;color:#fff}
+.eo-body{flex:1;display:flex;min-height:0}
+.eo-panel{flex:1;display:flex;flex-direction:column;min-height:0}
+.eo-panel[hidden]{display:none}
+.eo-panel textarea{flex:1;border:none;outline:none;padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12.5px;line-height:1.6;color:#1d2129;resize:none;background:#fafbfc}
+.eo-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #e5e6eb;flex-wrap:wrap}
+#eoStatus{font-size:12px;color:#4e5969}
+#eoStatus.err{color:#c8463c}
+#eoHint{font-size:12px;color:#86909c}
 </style>
 </head>
 <body>
+
+<button id="editBtn">编辑模式</button>
+<div id="editBar">
+  <span id="indCss" class="on"><span class="dot"></span>样式：默认</span>
+  <span id="indJs" class="on"><span class="dot"></span>脚本：默认</span>
+  <button class="ghost" id="resetBarBtn" style="font-size:12px;border:1px solid #e5e6eb;border-radius:6px;background:#fff;padding:3px 10px;cursor:pointer">恢复默认</button>
+</div>
+<div id="editOverlay" hidden>
+  <div class="eo">
+    <div class="eo-head">
+      <div class="eo-tabs">
+        <button class="tab on" data-tab="css">样式 CSS</button>
+        <button class="tab" data-tab="js">脚本 JS</button>
+      </div>
+      <div class="eo-actions">
+        <span id="eoHint">CSS 改动实时生效；脚本改动点击下方「应用脚本」生效，出错自动回退</span>
+        <button id="dlBtn">导出 HTML</button>
+        <button id="resetBtn">恢复默认</button>
+        <button id="editClose" class="primary">关闭</button>
+      </div>
+    </div>
+    <div class="eo-body">
+      <div class="eo-panel" id="pnl-css"><textarea id="cssSrc" spellcheck="false" placeholder="/* 修改覆盖默认样式，实时生效 */"></textarea></div>
+      <div class="eo-panel" id="pnl-js" hidden><textarea id="jsSrc" spellcheck="false" class="mono" placeholder="// 修改后点击下方「应用脚本」生效"></textarea></div>
+    </div>
+    <div class="eo-foot"><span id="eoStatus"></span><button id="applyBtn" class="primary">保存样式并生效</button></div>
+  </div>
+</div>
+
 <div class="wrap">
   <div class="top">
     <div>
@@ -231,15 +290,15 @@ tr[data-f]:hover td{background:#f7f8fa}
   </section>
 </div>
 
-<script>
-const D = [{"w":"08/03–08/09","SE":188720810,"A":{"pub":75645,"arts":323455,"ch":[[49756742,2761284,2432236],[8317636,334401,244799],[1999642,100606,74215]]},"U":{"pub":36105,"arts":611220,"ch":[[93050567,4437815,3828469],[14935783,605869,408782],[7667121,389335,373344]]},"N":[36973000,1681732,23100000,1069710]},{"w":"08/10–08/16","SE":183429633,"A":{"pub":54313,"arts":297276,"ch":[[50275213,2960709,2821972],[8461035,346987,263738],[2120870,111094,89814]]},"U":{"pub":38225,"arts":607190,"ch":[[87302647,4068045,3592396],[16161417,633660,421251],[7490595,381497,368575]]},"N":[39733000,2248257,21123000,926867]},{"w":"08/17–08/23","SE":166467377,"A":{"pub":80728,"arts":304306,"ch":[[53069936,3567616,3569351],[8603732,360412,293182],[2427750,131199,108778]]},"U":{"pub":36545,"arts":608271,"ch":[[68840601,3378499,2863603],[16128014,623792,410115],[7243869,357980,359610]]},"N":[44091000,3041202,20012000,930218]},{"w":"08/24–08/30","SE":176820476,"A":{"pub":54490,"arts":307609,"ch":[[67708541,4614383,4664910],[8360932,363711,318534],[2660156,144506,124094]]},"U":{"pub":40027,"arts":640173,"ch":[[64515672,3077971,2555418],[16525518,627299,410788],[6947607,348229,354883]]},"N":[53472000,3756452,25253000,1351383]},{"w":"08/31–09/06","SE":192898519,"A":{"pub":32546,"arts":273316,"ch":[[74515968,4684858,4630290],[8319711,361636,329055],[2498431,127605,109592]]},"U":{"pub":30260,"arts":659667,"ch":[[71703106,3512388,3006022],[17844155,658498,428670],[7181218,364043,379993]]},"N":[47030000,2885390,38305000,2183294]},{"w":"09/07–09/13","SE":195269195,"A":{"pub":29963,"arts":268192,"ch":[[78641559,4779341,4799673],[8381696,350843,322968],[2434174,125414,113723]]},"U":{"pub":29053,"arts":684189,"ch":[[65869978,3243822,2891926],[18893710,648033,409840],[7068386,351518,372524]]},"N":[44985000,2890129,44470000,2346452]},{"w":"09/14–09/20","SE":189477550,"A":{"pub":29627,"arts":261398,"ch":[[73748695,4462782,4464242],[8494596,344635,321853],[2340054,124343,112919]]},"U":{"pub":27580,"arts":675584,"ch":[[68193250,3160487,2724824],[19174563,631885,392520],[7041019,343005,371819]]},"N":[49993000,3088133,34591000,1810920]},{"w":"09/21–09/27","SE":181489532,"A":{"pub":31013,"arts":254929,"ch":[[71656314,4176409,4046081],[9084967,366960,347597],[2378900,120895,107487]]},"U":{"pub":25039,"arts":625106,"ch":[[67208783,3007245,2693726],[16115110,553779,352513],[6439435,317734,339232]]},"N":[55076000,3119458,28047000,1382537]},{"w":"09/28–10/04","SE":184736632,"A":{"pub":30437,"arts":245400,"ch":[[78564643,4219831,4122130],[8736822,361128,317530],[2198595,112250,135566]]},"U":{"pub":24333,"arts":603433,"ch":[[67501972,2889716,2458089],[14544292,511048,305412],[6193626,308283,354001]]},"N":[59153000,3166549,30347000,1409032]},{"w":"10/05–10/11","SE":205563415,"A":{"pub":32075,"arts":257997,"ch":[[78778524,3869984,3721434],[10128102,411236,329453],[2176723,101559,163314]]},"U":{"pub":24018,"arts":637446,"ch":[[83628969,3670847,3355348],[17259290,601309,322171],[6115648,301222,381983]]},"N":[57970000,2755787,33115000,1458323]},{"w":"10/12–10/18","SE":214123414,"A":{"pub":34669,"arts":278459,"ch":[[69850935,3440387,3136984],[13356669,483140,436076],[2288220,91870,90882]]},"U":{"pub":27613,"arts":647931,"ch":[[92466627,3996152,3590519],[19974135,666570,422866],[6271051,277515,336363]]},"N":[54881000,2441484,30615000,1222803]},{"w":"10/19–10/25","SE":251513100,"A":{"pub":34747,"arts":290705,"ch":[[82906797,3754719,3288706],[18756901,619964,539648],[2586743,101876,80825]]},"U":{"pub":33282,"arts":722155,"ch":[[103053306,4070384,3324581],[25983424,804785,501078],[6891854,283281,347941]]},"N":[70126000,2697888,34125000,1210830]},{"w":"10/26–11/01","SE":243124045,"A":{"pub":33295,"arts":286752,"ch":[[76229486,3436912,2993203],[17621721,573199,500441],[2483054,106107,69296]]},"U":{"pub":31404,"arts":697683,"ch":[[106850130,4047447,3302261],[23983606,747468,483126],[6929165,284471,346884]]},"N":[59793000,2275137,36544000,1287905]},{"w":"11/02–11/08","SE":206564963,"A":{"pub":27515,"arts":292001,"ch":[[62085247,3167232,2745995],[16108351,556068,479614],[2353045,94694,67436]]},"U":{"pub":31610,"arts":738687,"ch":[[85546361,3649865,2916278],[25324671,821058,517438],[6343903,274229,360476]]},"N":[43165000,1809818,37382000,1482935]}];
-const COLORS={neg:'#c8463c',pos:'#2f8f6b',acc:'#3b6fd8',ugc:'#9aa3ad',warn:'#c98a12',ink:'#1d2129',ink2:'#4e5969',ink3:'#86909c',line:'#e5e6eb',line2:'#f0f1f4'};
-const CH=['首页','搜索','其他'];
+<script id="main">
+var D = [{"w":"08/03–08/09","SE":188720810,"A":{"pub":75645,"arts":323455,"ch":[[49756742,2761284,2432236],[8317636,334401,244799],[1999642,100606,74215]]},"U":{"pub":36105,"arts":611220,"ch":[[93050567,4437815,3828469],[14935783,605869,408782],[7667121,389335,373344]]},"N":[36973000,1681732,23100000,1069710]},{"w":"08/10–08/16","SE":183429633,"A":{"pub":54313,"arts":297276,"ch":[[50275213,2960709,2821972],[8461035,346987,263738],[2120870,111094,89814]]},"U":{"pub":38225,"arts":607190,"ch":[[87302647,4068045,3592396],[16161417,633660,421251],[7490595,381497,368575]]},"N":[39733000,2248257,21123000,926867]},{"w":"08/17–08/23","SE":166467377,"A":{"pub":80728,"arts":304306,"ch":[[53069936,3567616,3569351],[8603732,360412,293182],[2427750,131199,108778]]},"U":{"pub":36545,"arts":608271,"ch":[[68840601,3378499,2863603],[16128014,623792,410115],[7243869,357980,359610]]},"N":[44091000,3041202,20012000,930218]},{"w":"08/24–08/30","SE":176820476,"A":{"pub":54490,"arts":307609,"ch":[[67708541,4614383,4664910],[8360932,363711,318534],[2660156,144506,124094]]},"U":{"pub":40027,"arts":640173,"ch":[[64515672,3077971,2555418],[16525518,627299,410788],[6947607,348229,354883]]},"N":[53472000,3756452,25253000,1351383]},{"w":"08/31–09/06","SE":192898519,"A":{"pub":32546,"arts":273316,"ch":[[74515968,4684858,4630290],[8319711,361636,329055],[2498431,127605,109592]]},"U":{"pub":30260,"arts":659667,"ch":[[71703106,3512388,3006022],[17844155,658498,428670],[7181218,364043,379993]]},"N":[47030000,2885390,38305000,2183294]},{"w":"09/07–09/13","SE":195269195,"A":{"pub":29963,"arts":268192,"ch":[[78641559,4779341,4799673],[8381696,350843,322968],[2434174,125414,113723]]},"U":{"pub":29053,"arts":684189,"ch":[[65869978,3243822,2891926],[18893710,648033,409840],[7068386,351518,372524]]},"N":[44985000,2890129,44470000,2346452]},{"w":"09/14–09/20","SE":189477550,"A":{"pub":29627,"arts":261398,"ch":[[73748695,4462782,4464242],[8494596,344635,321853],[2340054,124343,112919]]},"U":{"pub":27580,"arts":675584,"ch":[[68193250,3160487,2724824],[19174563,631885,392520],[7041019,343005,371819]]},"N":[49993000,3088133,34591000,1810920]},{"w":"09/21–09/27","SE":181489532,"A":{"pub":31013,"arts":254929,"ch":[[71656314,4176409,4046081],[9084967,366960,347597],[2378900,120895,107487]]},"U":{"pub":25039,"arts":625106,"ch":[[67208783,3007245,2693726],[16115110,553779,352513],[6439435,317734,339232]]},"N":[55076000,3119458,28047000,1382537]},{"w":"09/28–10/04","SE":184736632,"A":{"pub":30437,"arts":245400,"ch":[[78564643,4219831,4122130],[8736822,361128,317530],[2198595,112250,135566]]},"U":{"pub":24333,"arts":603433,"ch":[[67501972,2889716,2458089],[14544292,511048,305412],[6193626,308283,354001]]},"N":[59153000,3166549,30347000,1409032]},{"w":"10/05–10/11","SE":205563415,"A":{"pub":32075,"arts":257997,"ch":[[78778524,3869984,3721434],[10128102,411236,329453],[2176723,101559,163314]]},"U":{"pub":24018,"arts":637446,"ch":[[83628969,3670847,3355348],[17259290,601309,322171],[6115648,301222,381983]]},"N":[57970000,2755787,33115000,1458323]},{"w":"10/12–10/18","SE":214123414,"A":{"pub":34669,"arts":278459,"ch":[[69850935,3440387,3136984],[13356669,483140,436076],[2288220,91870,90882]]},"U":{"pub":27613,"arts":647931,"ch":[[92466627,3996152,3590519],[19974135,666570,422866],[6271051,277515,336363]]},"N":[54881000,2441484,30615000,1222803]},{"w":"10/19–10/25","SE":251513100,"A":{"pub":34747,"arts":290705,"ch":[[82906797,3754719,3288706],[18756901,619964,539648],[2586743,101876,80825]]},"U":{"pub":33282,"arts":722155,"ch":[[103053306,4070384,3324581],[25983424,804785,501078],[6891854,283281,347941]]},"N":[70126000,2697888,34125000,1210830]},{"w":"10/26–11/01","SE":243124045,"A":{"pub":33295,"arts":286752,"ch":[[76229486,3436912,2993203],[17621721,573199,500441],[2483054,106107,69296]]},"U":{"pub":31404,"arts":697683,"ch":[[106850130,4047447,3302261],[23983606,747468,483126],[6929165,284471,346884]]},"N":[59793000,2275137,36544000,1287905]},{"w":"11/02–11/08","SE":206564963,"A":{"pub":27515,"arts":292001,"ch":[[62085247,3167232,2745995],[16108351,556068,479614],[2353045,94694,67436]]},"U":{"pub":31610,"arts":738687,"ch":[[85546361,3649865,2916278],[25324671,821058,517438],[6343903,274229,360476]]},"N":[43165000,1809818,37382000,1482935]}];
+var COLORS={neg:'#c8463c',pos:'#2f8f6b',acc:'#3b6fd8',ugc:'#9aa3ad',warn:'#c98a12',ink:'#1d2129',ink2:'#4e5969',ink3:'#86909c',line:'#e5e6eb',line2:'#f0f1f4'};
+var CH=['首页','搜索','其他'];
 
-const fmt=(x,d=1)=>Number(x).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
-const sg=(x,d=1)=>(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),d);
-const cls=x=>x>0?'pos':x<0?'neg':'mut';
-const pct=(a,b)=>(a/b-1)*100;
+var fmt=(x,d=1)=>Number(x).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
+var sg=(x,d=1)=>(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),d);
+var cls=x=>x>0?'pos':x<0?'neg':'mut';
+var pct=(a,b)=>(a/b-1)*100;
 
 function L(a,b){
   if(a<=0||b<=0)return 0;
@@ -247,20 +306,20 @@ function L(a,b){
   return (a-b)/(Math.log(a)-Math.log(b));
 }
 function deepAvg(arr){
-  const f=arr[0];
+  var f=arr[0];
   if(typeof f==='number')return arr.reduce((s,x)=>s+x,0)/arr.length;
   if(Array.isArray(f))return f.map((_,i)=>deepAvg(arr.map(a=>a[i])));
-  if(f&&typeof f==='object'){const o={};for(const k in f)o[k]=deepAvg(arr.map(a=>a[k]));return o;}
+  if(f&&typeof f==='object'){var o={};for(var k in f)o[k]=deepAvg(arr.map(a=>a[k]));return o;}
   return f;
 }
 
 function M(r){
-  const sum=(ch,i)=>ch.reduce((s,x)=>s+x[i],0);
-  const A=r.A.ch,U=r.U.ch;
-  const E=sum(A,0),C=sum(A,1),T=sum(A,2);
-  const UE=sum(U,0),UC=sum(U,1),UT=sum(U,2);
-  const [ne,nd,oe,od]=r.N;
-  const m={w:r.w,SE:r.SE,E,C,T,k:T/E*1000,ctr:C/E,dpc:T/C*60,share:E/r.SE,
+  var sum=(ch,i)=>ch.reduce((s,x)=>s+x[i],0);
+  var A=r.A.ch,U=r.U.ch;
+  var E=sum(A,0),C=sum(A,1),T=sum(A,2);
+  var UE=sum(U,0),UC=sum(U,1),UT=sum(U,2);
+  var [ne,nd,oe,od]=r.N;
+  var m={w:r.w,SE:r.SE,E,C,T,k:T/E*1000,ctr:C/E,dpc:T/C*60,share:E/r.SE,
     pub:r.A.pub,arts:r.A.arts,
     UE,UT,uk:UT/UE*1000,uctr:UC/UE,udpc:UT/UC*60,ushare:UE/r.SE,
     newShare:ne/(ne+oe),newK:nd/ne*1000,oldK:od/oe*1000,ageK:(nd+od)/(ne+oe)*1000,
@@ -270,27 +329,27 @@ function M(r){
 }
 
 function decomp(c,b){
-  const LT=L(c.T,b.T)/1e4;
-  const lk=L(c.k,b.k);
-  const o={dT:(c.T-b.T)/1e4,base:b.T/1e4};
+  var LT=L(c.T,b.T)/1e4;
+  var lk=L(c.k,b.k);
+  var o={dT:(c.T-b.T)/1e4,base:b.T/1e4};
   o.traffic=LT*Math.log(c.SE/b.SE);
   o.share=LT*Math.log(c.share/b.share);
   o.eff=LT*Math.log(c.k/b.k);
   o.mix=[];o.ctr=[];o.dpc=[];
   for(let i=0;i<3;i++){
-    const x=c.ch[i],y=b.ch[i];
-    const w=L(x.s*x.k,y.s*y.k)/lk;
+    var x=c.ch[i],y=b.ch[i];
+    var w=L(x.s*x.k,y.s*y.k)/lk;
     o.mix.push(LT*w*Math.log(x.s/y.s));
     o.ctr.push(LT*w*Math.log(x.ctr/y.ctr));
     o.dpc.push(LT*w*Math.log(x.dpc/y.dpc));
   }
-  const S=a=>a.reduce((s,x)=>s+x,0);
+  var S=a=>a.reduce((s,x)=>s+x,0);
   o.mixT=S(o.mix);o.ctrT=S(o.ctr);o.dpcT=S(o.dpc);
   o.common=LT*Math.log(c.uk/b.uk);
   o.specific=o.eff-o.common;
-  const la=L(c.ageK,b.ageK);
-  const g=(w1,k1,w0,k0)=>L(w1*k1,w0*k0)/la;
-  const gn=g(c.newShare,c.newK,b.newShare,b.newK), go=g(1-c.newShare,c.oldK,1-b.newShare,b.oldK);
+  var la=L(c.ageK,b.ageK);
+  var g=(w1,k1,w0,k0)=>L(w1*k1,w0*k0)/la;
+  var gn=g(c.newShare,c.newK,b.newShare,b.newK), go=g(1-c.newShare,c.oldK,1-b.newShare,b.oldK);
   o.fStruct=LT*(gn*Math.log(c.newShare/b.newShare)+go*Math.log((1-c.newShare)/(1-b.newShare)));
   o.fNew=LT*gn*Math.log(c.newK/b.newK);
   o.fOld=LT*go*Math.log(c.oldK/b.oldK);
@@ -298,27 +357,27 @@ function decomp(c,b){
   return o;
 }
 
-const MS=D.map(M);
+var MS=D.map(M);
 function baseOf(i,mode){
-  if(mode==='avg4'){const s=Math.max(0,i-4);return M(deepAvg(D.slice(s,i)));}
+  if(mode==='avg4'){var s=Math.max(0,i-4);return M(deepAvg(D.slice(s,i)));}
   return MS[i-1];
 }
 function baseLabel(i,mode){
-  if(mode==='avg4'){const s=Math.max(0,i-4);return `前 ${i-s} 周均值`;}
+  if(mode==='avg4'){var s=Math.max(0,i-4);return `前 ${i-s} 周均值`;}
   return `上周 ${D[i-1].w}`;
 }
 
-const wkSel=document.getElementById('wk'),baseSel=document.getElementById('base');
-D.forEach((r,i)=>{if(i>0){const o=document.createElement('option');o.value=i;o.textContent=r.w;wkSel.appendChild(o);}});
+var wkSel=document.getElementById('wk'),baseSel=document.getElementById('base');
+D.forEach((r,i)=>{if(i>0){var o=document.createElement('option');o.value=i;o.textContent=r.w;wkSel.appendChild(o);}});
 document.getElementById('range').textContent=`${D[0].w.split('–')[0]} – ${D[D.length-1].w.split('–')[1]}，共 ${D.length} 周`;
 
 function el(id){return document.getElementById(id);}
 function svg(w,h,inner){return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;display:block">${inner}</svg>`;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 
-const S={i:D.length-1,mode:'prev',f:'T'};
+var S={i:D.length-1,mode:'prev',f:'T'};
 
-const F={
+var F={
   T:{name:'AIGC 周总时长',unit:'万分钟',parent:null,kids:['SE','SH','K'],v:m=>m.T/1e4,vd:1,
     d:(c,b)=>`${sg(pct(c.T,b.T),1)}%`,ct:o=>o.dT,
     desc:'结果指标。总时长 = 大盘曝光 × AIGC 曝光份额 × 千曝时长，三个因子的贡献加总等于总变化。'},
@@ -373,11 +432,11 @@ CH.forEach((n,i)=>{
 F.PUB={name:'AIGC 周发布量',unit:'篇',parent:'SH',v:m=>m.pub,vd:0,d:(c,b)=>`${sg(pct(c.pub,b.pub),1)}%`,
   desc:'供给侧先行指标，不在乘法拆解中，变化通常滞后 3–7 天传导到份额和新内容占比。'};
 
-const ALERT_F={'千曝时长':'K','AIGC 相对 UGC 效率':'SPE','首页点击率':'CTR0','新内容曝光占比':'FS','份额扩张与效率背离':'SH','新内容效率优势':'FN'};
+var ALERT_F={'千曝时长':'K','AIGC 相对 UGC 效率':'SPE','首页点击率':'CTR0','新内容曝光占比':'FS','份额扩张与效率背离':'SH','新内容效率优势':'FN'};
 
-function path(f){const p=[];for(let x=f;x;x=F[x].parent)p.unshift(x);return p;}
+function path(f){var p=[];for(let x=f;x;x=F[x].parent)p.unshift(x);return p;}
 function related(f){
-  const r=new Set(path(f));
+  var r=new Set(path(f));
   (F[f].kids||[]).forEach(k=>r.add(k));
   if(F[f].parent&&!F[f].kids)(F[F[f].parent].kids||[]).forEach(k=>r.add(k));
   return r;
@@ -385,10 +444,10 @@ function related(f){
 function setF(f){if(F[f]){S.f=f;render();}}
 function setW(i){i=+i;if(i>=1&&i<D.length){S.i=i;render();}}
 function ctOf(f,o){return F[f].ct?F[f].ct(o):null;}
-const fa=f=>`data-f="${f}"`;
+var fa=f=>`data-f="${f}"`;
 
 function renderKpis(c,b){
-  const items=[
+  var items=[
     {f:'T',l:'AIGC 周总时长（万分钟）',v:fmt(c.T/1e4,1),d:pct(c.T,b.T),u:'%'},
     {f:'K',l:'千曝时长（分钟）',v:fmt(c.k,2),d:pct(c.k,b.k),u:'%'},
     {f:'CTR',l:'点击率',v:fmt(c.ctr*100,2)+'%',d:(c.ctr-b.ctr)*100,u:'pp',dd:2},
@@ -396,7 +455,7 @@ function renderKpis(c,b){
     {f:'SH',l:'AIGC 曝光份额',v:fmt(c.share*100,1)+'%',d:(c.share-b.share)*100,u:'pp'},
     {f:'UG',l:'AIGC / UGC 效率比',v:fmt(c.rel,2),d:c.rel-b.rel,u:'',dd:2},
   ];
-  const rel=related(S.f);
+  var rel=related(S.f);
   el('kpis').innerHTML=items.map(x=>`<div class="kpi${x.f===S.f?' on':''}${x.f==='T'&&S.f!=='T'?' main':''}" ${fa(x.f)} title="点击聚焦：${x.l}"><div class="v">${x.v}</div><div class="l">${x.l}</div><div class="d ${cls(x.d)}">${sg(x.d,x.dd??1)}${x.u}</div></div>`).join('');
 }
 
@@ -405,25 +464,25 @@ function factorList(o){
 }
 
 function renderSummary(c,b,o){
-  const fs=factorList(o).sort((x,y)=>x.v-y.v);
-  const drags=fs.filter(x=>x.v<0).slice(0,2),pulls=fs.filter(x=>x.v>0).sort((x,y)=>y.v-x.v).slice(0,2);
-  const t=x=>`<span class="lnk" ${fa(x.f)}>${x.k}</span>（${sg(x.v,1)}）`;
-  const dir=o.dT>=0?'增加':'减少';
+  var fs=factorList(o).sort((x,y)=>x.v-y.v);
+  var drags=fs.filter(x=>x.v<0).slice(0,2),pulls=fs.filter(x=>x.v>0).sort((x,y)=>y.v-x.v).slice(0,2);
+  var t=x=>`<span class="lnk" ${fa(x.f)}>${x.k}</span>（${sg(x.v,1)}）`;
+  var dir=o.dT>=0?'增加':'减少';
   let s=`<b>${c.w}</b> <span class="lnk" ${fa('T')}>AIGC 周总时长</span> <b>${fmt(c.T/1e4,1)} 万分钟</b>，较${baseLabel(S.i,S.mode)}${dir} <b class="${cls(o.dT)}">${fmt(Math.abs(o.dT),1)} 万分钟（${sg(pct(c.T,b.T),1)}%）</b>。`;
   if(drags.length)s+=` 主要拖累：${drags.map(t).join('、')}；`;
   if(pulls.length)s+=` 主要拉动：${pulls.map(t).join('、')}。`;
-  const judge=Math.abs(o.specific)<Math.abs(o.common)?'以大盘共性为主':'以 AIGC 自身变化为主';
+  var judge=Math.abs(o.specific)<Math.abs(o.common)?'以大盘共性为主':'以 AIGC 自身变化为主';
   s+=`<br><span class="lnk" ${fa('K')}>效率贡献</span> ${sg(o.eff,1)} 万分钟，其中<span class="lnk" ${fa('COM')}>大盘共性</span> ${sg(o.common,1)}、<span class="lnk" ${fa('SPE')}>AIGC 特有</span> <b class="${cls(o.specific)}">${sg(o.specific,1)}</b>，${judge}。`;
-  const fbig=[{f:'FS',k:'新鲜度结构',v:o.fStruct},{f:'FN',k:'新内容效率',v:o.fNew},{f:'FO',k:'老内容效率',v:o.fOld}].sort((x,y)=>Math.abs(y.v)-Math.abs(x.v))[0];
+  var fbig=[{f:'FS',k:'新鲜度结构',v:o.fStruct},{f:'FN',k:'新内容效率',v:o.fNew},{f:'FO',k:'老内容效率',v:o.fOld}].sort((x,y)=>Math.abs(y.v)-Math.abs(x.v))[0];
   s+=` 从新鲜度看，影响最大的是${t(fbig)}，新内容曝光占比 ${fmt(c.newShare*100,1)}%（${sg((c.newShare-b.newShare)*100,1)}pp）。`;
   el('summary').innerHTML=s;
 }
 
 function renderFocus(c,b,o){
-  const f=S.f,m=F[f];
+  var f=S.f,m=F[f];
   el('crumb').innerHTML=path(f).map((x,j,a)=>j===a.length-1?`<span class="cur">${F[x].name}</span>`:`<span ${fa(x)}>${F[x].name}</span><span class="sep">›</span>`).join('');
-  const ct=ctOf(f,o);
-  const vlab=m.vlabel||m.name;
+  var ct=ctOf(f,o);
+  var vlab=m.vlabel||m.name;
   el('fInfo').innerHTML=`<div class="hint">${vlab} · ${c.w}</div>
     <div class="fbig">${fmt(m.v(c),m.vd)}${m.unit&&m.unit!=='万分钟'&&m.unit!=='亿'&&m.unit!=='篇'?(m.unit==='%'?'%':' '+m.unit):' '+(m.unit||'')}</div>
     <div class="fmeta">基期 ${fmt(m.v(b),m.vd)} · 变化 <b class="${cls(m.v(c)-m.v(b))}">${m.d(c,b)}</b><br>
@@ -431,56 +490,56 @@ function renderFocus(c,b,o){
     <div class="fdesc">${m.desc}</div>`;
   el('fTrendT').textContent=`${vlab} 逐周趋势`;
   el('fTrendU').textContent=m.unit||'比值';
-  const cats=D.map(r=>r.w.split('–')[0]);
-  const ser=[{name:vlab,data:MS.map(m.v),c:COLORS.acc}];
+  var cats=D.map(r=>r.w.split('–')[0]);
+  var ser=[{name:vlab,data:MS.map(m.v),c:COLORS.acc}];
   if(f==='K'||f==='COM')ser.push({name:'UGC 千曝时长',data:MS.map(x=>x.uk),c:COLORS.ugc});
   if(f==='FN'||f==='FO'){ser[0]={name:'新内容千曝',data:MS.map(x=>x.newK),c:COLORS.acc};ser.push({name:'老内容千曝',data:MS.map(x=>x.oldK),c:COLORS.ugc});}
   lineChart('fTrend',cats,ser,{sel:S.i,vd:m.vd,yd:m.vd>1?1:0,h:210,click:true});
   if(m.ct){
     el('fContribT').textContent=`${m.ctLabel||m.name+' 贡献'} 逐周（对比上周）`;
-    const vals=MS.map((x,i)=>i===0?0:m.ct(decomp(x,MS[i-1])));
+    var vals=MS.map((x,i)=>i===0?0:m.ct(decomp(x,MS[i-1])));
     divBar('fContrib',cats,vals,{sel:S.i,h:210});
   }else{
     el('fContribT').textContent='AIGC 周发布量 vs 份额';
     lineChart('fContrib',cats,[{name:'周发布量（千篇）',data:MS.map(x=>x.pub/1000),c:COLORS.warn},{name:'AIGC 份额（%）',data:MS.map(x=>x.share*100),c:COLORS.acc}],{sel:S.i,h:210,click:true});
   }
-  const kids=[...(m.kids||[]),...(m.lens||[])];
+  var kids=[...(m.kids||[]),...(m.lens||[])];
   if(kids.length){
-    const rows=kids.map(k=>({f:k,l:F[k].name+(F[k].lensOf?'（交叉切法）':''),v:ctOf(k,o)??0,m:`${fmt(F[k].v(b),F[k].vd)} → ${fmt(F[k].v(c),F[k].vd)}`}));
-    const sub=(m.kids||[]).reduce((s,k)=>s+(ctOf(k,o)??0),0);
+    var rows=kids.map(k=>({f:k,l:F[k].name+(F[k].lensOf?'（交叉切法）':''),v:ctOf(k,o)??0,m:`${fmt(F[k].v(b),F[k].vd)} → ${fmt(F[k].v(c),F[k].vd)}`}));
+    var sub=(m.kids||[]).reduce((s,k)=>s+(ctOf(k,o)??0),0);
     el('fSub').innerHTML=`<h3>下钻：${m.name} 的组成</h3>${hbars(rows)}<div class="cap">实线子项合计 ${sg(sub,1)} 万分钟${ct!=null?`，等于本指标贡献 ${sg(ct,1)}`:''} · 点击行继续下钻</div>`;
   }else if(m.parent){
-    const sib=(F[m.parent].kids||[]).map(k=>({f:k,l:F[k].name,v:ctOf(k,o)??0,m:F[k].d(c,b)}));
+    var sib=(F[m.parent].kids||[]).map(k=>({f:k,l:F[k].name,v:ctOf(k,o)??0,m:F[k].d(c,b)}));
     el('fSub').innerHTML=sib.length?`<h3>同级对比：${F[m.parent].name} 下的各项</h3>${hbars(sib)}<div class="cap">点击行切换</div>`:'';
   }else el('fSub').innerHTML='';
 }
 
 function renderTree(c,b,o){
-  const NW=200,NH=88;
-  const nodes=[
+  var NW=200,NH=88;
+  var nodes=[
     {id:'T',x:500,y:10,root:true},{id:'SE',x:40,y:150},{id:'SH',x:290,y:150},{id:'K',x:720,y:150},
     {id:'MX',x:500,y:300},{id:'CTR',x:720,y:300},{id:'DPC',x:940,y:300},{id:'UG',x:40,y:300,lens:true},{id:'FR',x:270,y:300,lens:true},
   ];
-  const txt={T:[`${fmt(c.T/1e4,1)} 万分钟`],SE:[`${fmt(c.SE/1e8,2)} 亿`],SH:[`${fmt(c.share*100,1)}%`],K:[`${fmt(c.k,2)} 分钟`],
+  var txt={T:[`${fmt(c.T/1e4,1)} 万分钟`],SE:[`${fmt(c.SE/1e8,2)} 亿`],SH:[`${fmt(c.share*100,1)}%`],K:[`${fmt(c.k,2)} 分钟`],
     MX:[`首页占 ${fmt(c.ch[0].s*100,1)}%`],CTR:[`${fmt(c.ctr*100,2)}%`],DPC:[`${fmt(c.dpc,1)} 秒`],
     UG:[`大盘共性 ${sg(o.common,1)}`],FR:[`新内容占 ${fmt(c.newShare*100,1)}%`]};
-  const by=Object.fromEntries(nodes.map(n=>[n.id,n]));
-  const edges=[['T','SE'],['T','SH'],['T','K'],['K','MX'],['K','CTR'],['K','DPC'],['K','UG',1],['K','FR',1]];
-  const p=new Set(path(S.f)),rel=related(S.f);
+  var by=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  var edges=[['T','SE'],['T','SH'],['T','K'],['K','MX'],['K','CTR'],['K','DPC'],['K','UG',1],['K','FR',1]];
+  var p=new Set(path(S.f)),rel=related(S.f);
   let s='';
   edges.forEach(([a,z,d])=>{
-    const A=by[a],Z=by[z];
-    const on=p.has(a)&&p.has(z)||(a===S.f);
-    const x1=A.x+NW/2,y1=A.y+NH,x2=Z.x+NW/2,y2=Z.y,my=(y1+y2)/2;
+    var A=by[a],Z=by[z];
+    var on=p.has(a)&&p.has(z)||(a===S.f);
+    var x1=A.x+NW/2,y1=A.y+NH,x2=Z.x+NW/2,y2=Z.y,my=(y1+y2)/2;
     s+=`<path d="M${x1} ${y1} C${x1} ${my},${x2} ${my},${x2} ${y2}" fill="none" stroke="${on?COLORS.acc:d?COLORS.ink3:'#c9cdd4'}" stroke-width="${on?2:1.2}" ${d?'stroke-dasharray="4 4"':''}/>`;
   });
   s+=`<text x="${by.T.x+NW/2+14}" y="130" font-size="11" fill="${COLORS.ink3}">× 相乘</text>`;
   s+=`<text x="${by.K.x+NW/2+14}" y="275" font-size="11" fill="${COLORS.ink3}">Σ 渠道相乘</text>`;
   nodes.forEach(n=>{
-    const m=F[n.id],ct=ctOf(n.id,o);
-    const col=ct>0?COLORS.pos:ct<0?COLORS.neg:COLORS.ink3;
-    const sel=p.has(n.id);const cur=n.id===S.f||path(S.f).slice(-2,-1)[0]===n.id&&!F[S.f].kids&&!nodes.some(x=>x.id===S.f);
-    const dim=!sel&&!rel.has(n.id)&&S.f!=='T';
+    var m=F[n.id],ct=ctOf(n.id,o);
+    var col=ct>0?COLORS.pos:ct<0?COLORS.neg:COLORS.ink3;
+    var sel=p.has(n.id);var cur=n.id===S.f||path(S.f).slice(-2,-1)[0]===n.id&&!F[S.f].kids&&!nodes.some(x=>x.id===S.f);
+    var dim=!sel&&!rel.has(n.id)&&S.f!=='T';
     s+=`<g transform="translate(${n.x},${n.y})" ${fa(n.id)} class="${dim?'dim':''}">
       <title>点击聚焦：${m.name}</title>
       <rect width="${NW}" height="${NH}" rx="7" fill="${cur?'#eef3fd':n.root?'#f6f8fc':'#fff'}" stroke="${cur||sel?COLORS.acc:COLORS.line}" stroke-width="${cur?2:1}" ${n.lens?'stroke-dasharray="4 3"':''}/>
@@ -496,21 +555,21 @@ function renderTree(c,b,o){
 }
 
 function renderWaterfall(c,b,o){
-  const steps=[{f:'T',l:'基期',v:b.T/1e4,tot:1},{f:'SE',l:'大盘流量',v:o.traffic},{f:'SH',l:'AIGC 份额',v:o.share},{f:'MX',l:'渠道结构',v:o.mixT},{f:'CTR',l:'点击率',v:o.ctrT},{f:'DPC',l:'单点击时长',v:o.dpcT},{f:'T',l:'本周',v:c.T/1e4,tot:1}];
-  let run=0;const bars=steps.map(s=>{let lo,hi;if(s.tot){run=s.v;lo=0;hi=s.v;}else{const n=run+s.v;lo=Math.min(run,n);hi=Math.max(run,n);run=n;}return{...s,lo,hi};});
-  const vals=bars.flatMap(x=>x.tot?[x.hi]:[x.lo,x.hi]);
-  let mn=Math.min(...vals),mx=Math.max(...vals);const pad=(mx-mn)*0.6||mx*0.05;mn=Math.max(0,mn-pad);mx=mx+pad*0.5;
-  const W=560,H=260,m={l:52,r:10,t:22,b:36},pw=W-m.l-m.r,ph=H-m.t-m.b;
-  const y=v=>m.t+ph-(v-mn)/(mx-mn)*ph;const slot=pw/bars.length,bw=slot*0.58;
-  const p=new Set(path(S.f));
+  var steps=[{f:'T',l:'基期',v:b.T/1e4,tot:1},{f:'SE',l:'大盘流量',v:o.traffic},{f:'SH',l:'AIGC 份额',v:o.share},{f:'MX',l:'渠道结构',v:o.mixT},{f:'CTR',l:'点击率',v:o.ctrT},{f:'DPC',l:'单点击时长',v:o.dpcT},{f:'T',l:'本周',v:c.T/1e4,tot:1}];
+  let run=0;var bars=steps.map(s=>{let lo,hi;if(s.tot){run=s.v;lo=0;hi=s.v;}else{var n=run+s.v;lo=Math.min(run,n);hi=Math.max(run,n);run=n;}return{...s,lo,hi};});
+  var vals=bars.flatMap(x=>x.tot?[x.hi]:[x.lo,x.hi]);
+  let mn=Math.min(...vals),mx=Math.max(...vals);var pad=(mx-mn)*0.6||mx*0.05;mn=Math.max(0,mn-pad);mx=mx+pad*0.5;
+  var W=560,H=260,m={l:52,r:10,t:22,b:36},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  var y=v=>m.t+ph-(v-mn)/(mx-mn)*ph;var slot=pw/bars.length,bw=slot*0.58;
+  var p=new Set(path(S.f));
   let s='';
-  for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,0)}</text>`;}
+  for(let i=0;i<=4;i++){var v=mn+(mx-mn)*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,0)}</text>`;}
   bars.forEach((b2,i)=>{
-    const x=m.l+slot*i+(slot-bw)/2;
-    const lo=b2.tot?mn:b2.lo;
-    const col=b2.tot?'#b8bec8':b2.v<0?COLORS.neg:COLORS.pos;
-    const on=!b2.tot&&p.has(b2.f);
-    const dim=S.f!=='T'&&!b2.tot&&!on;
+    var x=m.l+slot*i+(slot-bw)/2;
+    var lo=b2.tot?mn:b2.lo;
+    var col=b2.tot?'#b8bec8':b2.v<0?COLORS.neg:COLORS.pos;
+    var on=!b2.tot&&p.has(b2.f);
+    var dim=S.f!=='T'&&!b2.tot&&!on;
     s+=`<g ${fa(b2.f)} class="${dim?'dim':''}"><title>点击聚焦：${b2.l}</title><rect x="${m.l+slot*i}" y="${m.t}" width="${slot}" height="${ph}" fill="${on?'#eef3fd':'transparent'}"/>`;
     s+=`<rect x="${x}" y="${y(b2.hi)}" width="${bw}" height="${Math.max(1.5,y(lo)-y(b2.hi))}" rx="2" fill="${col}" ${on?`stroke="${COLORS.acc}" stroke-width="2"`:''}/>`;
     s+=`<text x="${x+bw/2}" y="${y(b2.hi)-6}" font-size="11" font-weight="600" text-anchor="middle" fill="${COLORS.ink}">${b2.tot?fmt(b2.v,0):sg(b2.v,1)}</text>`;
@@ -521,32 +580,32 @@ function renderWaterfall(c,b,o){
 }
 
 function barCell(v,max){
-  const w=Math.min(100,Math.abs(v)/max*100);
-  const col=v<0?COLORS.neg:COLORS.pos;
+  var w=Math.min(100,Math.abs(v)/max*100);
+  var col=v<0?COLORS.neg:COLORS.pos;
   return `<div class="bar"><div class="half l">${v<0?`<i style="width:${w}%;background:${col}"></i>`:''}</div><div class="half">${v>0?`<i style="width:${w}%;background:${col}"></i>`:''}</div></div>`;
 }
 
 function rowCls(f){
   if(!f)return '';
   if(f===S.f)return 'on';
-  const p=path(S.f);
+  var p=path(S.f);
   return p.includes(f)||F[f].parent===S.f?'on':'';
 }
 
 function renderRank(c,b,o){
-  const keys=['SE','SH'];for(let i=0;i<3;i++)keys.push('MX'+i,'CTR'+i,'DPC'+i);
-  const rows=keys.map(k=>({f:k,l:F[k].name,v:ctOf(k,o),m:F[k].d(c,b)})).sort((x,y)=>Math.abs(y.v)-Math.abs(x.v));
-  const max=Math.max(...rows.map(r=>Math.abs(r.v)))||1;
+  var keys=['SE','SH'];for(let i=0;i<3;i++)keys.push('MX'+i,'CTR'+i,'DPC'+i);
+  var rows=keys.map(k=>({f:k,l:F[k].name,v:ctOf(k,o),m:F[k].d(c,b)})).sort((x,y)=>Math.abs(y.v)-Math.abs(x.v));
+  var max=Math.max(...rows.map(r=>Math.abs(r.v)))||1;
   el('rank').innerHTML=`<table><thead><tr><th>因子</th><th class="r">指标变化</th><th class="r">贡献</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr ${fa(r.f)} class="${rowCls(r.f)}"><td>${r.l}</td><td class="r mut">${r.m}</td><td class="r ${cls(r.v)}"><b>${sg(r.v,1)}</b></td><td>${barCell(r.v,max)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function hbars(items){
-  const max=Math.max(...items.map(x=>Math.abs(x.v)))||1;
+  var max=Math.max(...items.map(x=>Math.abs(x.v)))||1;
   return `<table><tbody>${items.map(x=>`<tr ${x.f?fa(x.f):''} class="${rowCls(x.f)}"><td>${x.l}</td><td class="r mut">${x.m||''}</td><td class="r ${cls(x.v)}"><b>${sg(x.v,1)}</b></td><td>${barCell(x.v,max)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function renderLens(c,b,o){
-  const p=new Set(path(S.f));
+  var p=new Set(path(S.f));
   el('ugc').innerHTML=`<div class="lensbox${p.has('UG')?' on':''}"><div class="lens">
       <div class="it" ${fa('K')}><div class="v">${sg(pct(c.k,b.k),1)}%</div><div class="l">AIGC 千曝变化</div></div>
       <div class="it" ${fa('COM')}><div class="v">${sg(pct(c.uk,b.uk),1)}%</div><div class="l">UGC 千曝变化</div></div>
@@ -556,7 +615,7 @@ function renderLens(c,b,o){
       {f:'COM',l:'大盘共性',v:o.common,m:`UGC 千曝 ${fmt(b.uk,1)} → ${fmt(c.uk,1)}`},
       {f:'SPE',l:'AIGC 特有',v:o.specific,m:`效率比 ${fmt(b.rel,2)} → ${fmt(c.rel,2)}`},
     ])}</div></div>`;
-  const items=[
+  var items=[
     {f:'FS',l:'新鲜度结构',v:o.fStruct,m:`新内容占比 ${fmt(b.newShare*100,1)}% → ${fmt(c.newShare*100,1)}%`},
     {f:'FN',l:'新内容效率',v:o.fNew,m:`千曝 ${fmt(b.newK,1)} → ${fmt(c.newK,1)}`},
     {f:'FO',l:'老内容效率',v:o.fOld,m:`千曝 ${fmt(b.oldK,1)} → ${fmt(c.oldK,1)}`},
@@ -570,72 +629,72 @@ function renderLens(c,b,o){
 }
 
 function renderAlerts(c,b,o){
-  const kchg=pct(c.k,b.k),spec=Math.log(c.rel/b.rel)*100,sy=(c.ch[0].ctr-b.ch[0].ctr)*100,shareChg=(c.share-b.share)*100;
-  const A=[];
-  const lv=(red,yel)=>red?'red':yel?'yellow':'green';
+  var kchg=pct(c.k,b.k),spec=Math.log(c.rel/b.rel)*100,sy=(c.ch[0].ctr-b.ch[0].ctr)*100,shareChg=(c.share-b.share)*100;
+  var A=[];
+  var lv=(red,yel)=>red?'red':yel?'yellow':'green';
   A.push({lv:lv(kchg<-5,kchg<-2),t:'千曝时长',m:`较基期 ${sg(kchg,1)}%（红 < −5%，黄 < −2%）`,a:'看下方 UGC 对照判断是大盘还是 AIGC 自身。'});
   A.push({lv:lv(spec<-3,spec<-1),t:'AIGC 相对 UGC 效率',m:`效率比变化 ${sg(spec,1)}%（红 < −3%，黄 < −1%）`,a:'AIGC 特有走弱：排查新上模型、模板、品类分布与推荐策略变更。'});
   A.push({lv:lv(sy<-0.4,sy<-0.2),t:'首页点击率',m:`${fmt(b.ch[0].ctr*100,2)}% → ${fmt(c.ch[0].ctr*100,2)}%（红 < −0.4pp，黄 < −0.2pp）`,a:'首页是主渠道，点击率走低优先查标题、封面与高点击文章供给。'});
   A.push({lv:lv(c.newShare<0.5,c.newShare<0.55),t:'新内容曝光占比',m:`${fmt(c.newShare*100,1)}%（红 < 50%，黄 < 55%）`,a:'占比偏低说明曝光在流向老内容，检查近 7 天发布与可分发供给。'});
   A.push({lv:lv(false,shareChg>2&&kchg<0),t:'份额扩张与效率背离',m:`份额 ${sg(shareChg,1)}pp，千曝 ${sg(kchg,1)}%（黄：份额 +2pp 以上且千曝下降）`,a:'份额扩张但效率下降，可能是配额超出有效供给，考虑回调。'});
   A.push({lv:lv(c.newK<c.oldK*0.95,c.newK<c.oldK),t:'新内容效率优势',m:`新 ${fmt(c.newK,1)} vs 老 ${fmt(c.oldK,1)}（红：新 < 老 × 95%，黄：新 < 老）`,a:'新内容没有效率优势，说明新发内容质量或匹配度在下降。'});
-  const name={red:'预警',yellow:'关注',green:'正常'};
+  var name={red:'预警',yellow:'关注',green:'正常'};
   A.sort((x,y)=>({red:0,yellow:1,green:2}[x.lv]-{red:0,yellow:1,green:2}[y.lv]));
-  el('alerts').innerHTML=A.map(x=>{const f=ALERT_F[x.t];return `<div class="alert ${x.lv}${f===S.f?' on':''}" ${fa(f)} title="点击聚焦：${F[f].name}"><div class="t">${x.t}<span class="tag ${x.lv}">${name[x.lv]}</span></div><div class="m">${x.m}</div>${x.lv!=='green'?`<div class="a">${x.a}</div>`:''}</div>`;}).join('');
+  el('alerts').innerHTML=A.map(x=>{var f=ALERT_F[x.t];return `<div class="alert ${x.lv}${f===S.f?' on':''}" ${fa(f)} title="点击聚焦：${F[f].name}"><div class="t">${x.t}<span class="tag ${x.lv}">${name[x.lv]}</span></div><div class="m">${x.m}</div>${x.lv!=='green'?`<div class="a">${x.a}</div>`:''}</div>`;}).join('');
 }
 
 function renderHeat(sel){
-  const cols=[['T','dT','总变化'],['SE','traffic','大盘流量'],['SH','share','AIGC 份额'],['MX','mixT','渠道结构'],['CTR','ctrT','点击率'],['DPC','dpcT','单点击时长'],['COM','common','大盘共性'],['SPE','specific','AIGC 特有']];
-  const rows=[];for(let i=1;i<MS.length;i++)rows.push({i,o:decomp(MS[i],MS[i-1])});
-  const max=Math.max(...rows.flatMap(r=>cols.slice(1).map(([,k])=>Math.abs(r.o[k]))));
-  const bg=v=>{const a=Math.min(1,Math.abs(v)/max)*0.55;return v<0?`rgba(200,70,60,${a})`:`rgba(47,143,107,${a})`;};
-  const p=new Set(path(S.f));
-  const colOn=f=>f===S.f||(p.has(f)&&f!=='T')||(f==='T'&&S.f==='T');
+  var cols=[['T','dT','总变化'],['SE','traffic','大盘流量'],['SH','share','AIGC 份额'],['MX','mixT','渠道结构'],['CTR','ctrT','点击率'],['DPC','dpcT','单点击时长'],['COM','common','大盘共性'],['SPE','specific','AIGC 特有']];
+  var rows=[];for(let i=1;i<MS.length;i++)rows.push({i,o:decomp(MS[i],MS[i-1])});
+  var max=Math.max(...rows.flatMap(r=>cols.slice(1).map(([,k])=>Math.abs(r.o[k]))));
+  var bg=v=>{var a=Math.min(1,Math.abs(v)/max)*0.55;return v<0?`rgba(200,70,60,${a})`:`rgba(47,143,107,${a})`;};
+  var p=new Set(path(S.f));
+  var colOn=f=>f===S.f||(p.has(f)&&f!=='T')||(f==='T'&&S.f==='T');
   el('heat').innerHTML=`<table class="heat"><thead><tr><th>周</th><th class="r">本周总时长</th>${cols.map(([f,,l],j)=>`<th class="r${colOn(f)?' on':''}" ${fa(f)}${j===6?' style="border-left:1px solid #e5e6eb"':''}>${l}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="click${r.i===sel?' sel':''}"><td data-wk="${r.i}">${D[r.i].w}</td><td class="r" data-wk="${r.i}">${fmt(MS[r.i].T/1e4,0)}</td>${cols.map(([f,k],j)=>`<td class="r${r.i===sel&&colOn(f)?' on':''}" data-wk="${r.i}" ${fa(f)} style="${j>0?`background:${bg(r.o[k])};`:''}${j===6?'border-left:1px solid #e5e6eb;':''}${j===0?`font-weight:600;color:${r.o[k]<0?COLORS.neg:COLORS.pos}`:''}">${sg(r.o[k],1)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 function lineChart(id,cats,series,o={}){
-  const W=560,H=o.h||230,m={l:48,r:14,t:10,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
-  const all=series.flatMap(s=>s.data);let mn=Math.min(...all),mx=Math.max(...all);
-  const pad=(mx-mn)*0.12||1;mn=o.zero?0:mn-pad;mx=mx+pad;
-  const x=i=>m.l+(cats.length===1?pw/2:pw*i/(cats.length-1)),y=v=>m.t+ph-(v-mn)/(mx-mn)*ph;
-  const step=pw/Math.max(1,cats.length-1);
+  var W=560,H=o.h||230,m={l:48,r:14,t:10,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  var all=series.flatMap(s=>s.data);let mn=Math.min(...all),mx=Math.max(...all);
+  var pad=(mx-mn)*0.12||1;mn=o.zero?0:mn-pad;mx=mx+pad;
+  var x=i=>m.l+(cats.length===1?pw/2:pw*i/(cats.length-1)),y=v=>m.t+ph-(v-mn)/(mx-mn)*ph;
+  var step=pw/Math.max(1,cats.length-1);
   let s='';
-  for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,o.yd??0)}</text>`;}
+  for(let i=0;i<=4;i++){var v=mn+(mx-mn)*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,o.yd??0)}</text>`;}
   if(o.sel!=null)s+=`<line x1="${x(o.sel)}" x2="${x(o.sel)}" y1="${m.t}" y2="${m.t+ph}" stroke="${COLORS.acc}" stroke-dasharray="3 3"/>`;
   cats.forEach((c,i)=>{if(i%2===0||i===cats.length-1||i===o.sel)s+=`<text x="${x(i)}" y="${H-m.b+16}" font-size="10" text-anchor="middle" fill="${i===o.sel?COLORS.acc:COLORS.ink3}" font-weight="${i===o.sel?600:400}">${c}</text>`;});
   series.forEach(se=>{
     s+=`<path d="${se.data.map((v,i)=>`${i?'L':'M'}${x(i)} ${y(v)}`).join(' ')}" fill="none" stroke="${se.c}" stroke-width="2"/>`;
     se.data.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="${i===o.sel?4.5:2.5}" fill="${se.c}"/>`;});
   });
-  cats.forEach((c,i)=>{if(i===0)return;const tip=series.map(se=>`${se.name}: ${fmt(se.data[i],o.vd??1)}${o.u||''}`).join('\n');
+  cats.forEach((c,i)=>{if(i===0)return;var tip=series.map(se=>`${se.name}: ${fmt(se.data[i],o.vd??1)}${o.u||''}`).join('\n');
     s+=`<rect data-wk="${i}" x="${x(i)-step/2}" y="${m.t}" width="${step}" height="${ph+20}" fill="transparent"><title>${c} 周（点击切换）\n${tip}</title></rect>`;});
-  const leg=series.length>1?`<div class="legend">${series.map(se=>`<span style="--c:${se.c}">${se.name}</span>`).join('')}</div>`:'';
+  var leg=series.length>1?`<div class="legend">${series.map(se=>`<span style="--c:${se.c}">${se.name}</span>`).join('')}</div>`:'';
   el(id).innerHTML=leg+svg(W,H,s);
 }
 function barChart(id,cats,vals,o={}){
-  const W=560,H=o.h||230,m={l:52,r:14,t:16,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
-  const mx=Math.max(...vals)*1.12;const y=v=>m.t+ph-v/mx*ph;const slot=pw/cats.length,bw=slot*0.62;
+  var W=560,H=o.h||230,m={l:52,r:14,t:16,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  var mx=Math.max(...vals)*1.12;var y=v=>m.t+ph-v/mx*ph;var slot=pw/cats.length,bw=slot*0.62;
   let s='';
-  for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,0)}</text>`;}
-  vals.forEach((v,i)=>{const x=m.l+slot*i+(slot-bw)/2;s+=`<g ${i>0?`data-wk="${i}"`:''}><rect x="${m.l+slot*i}" y="${m.t}" width="${slot}" height="${ph}" fill="transparent"/><rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" rx="2" fill="${i===o.sel?COLORS.acc:'#c3cad5'}"/><title>${cats[i]}: ${fmt(v,0)}${i>0?'（点击切换）':''}</title></g>`;
+  for(let i=0;i<=4;i++){var v=mx*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,0)}</text>`;}
+  vals.forEach((v,i)=>{var x=m.l+slot*i+(slot-bw)/2;s+=`<g ${i>0?`data-wk="${i}"`:''}><rect x="${m.l+slot*i}" y="${m.t}" width="${slot}" height="${ph}" fill="transparent"/><rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" rx="2" fill="${i===o.sel?COLORS.acc:'#c3cad5'}"/><title>${cats[i]}: ${fmt(v,0)}${i>0?'（点击切换）':''}</title></g>`;
     if(i%2===0||i===cats.length-1||i===o.sel)s+=`<text x="${x+bw/2}" y="${H-m.b+16}" font-size="10" text-anchor="middle" fill="${i===o.sel?COLORS.acc:COLORS.ink3}">${cats[i]}</text>`;});
   el(id).innerHTML=svg(W,H,s);
 }
 function divBar(id,cats,vals,o={}){
-  const W=560,H=o.h||230,m={l:48,r:14,t:12,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
-  const a=Math.max(...vals.map(Math.abs))*1.15||1;const y=v=>m.t+ph/2-v/a*ph/2;
-  const slot=pw/cats.length,bw=slot*0.62;
+  var W=560,H=o.h||230,m={l:48,r:14,t:12,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  var a=Math.max(...vals.map(Math.abs))*1.15||1;var y=v=>m.t+ph/2-v/a*ph/2;
+  var slot=pw/cats.length,bw=slot*0.62;
   let s='';
   [-a,-a/2,0,a/2,a].forEach(v=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'#c9cdd4':COLORS.line2}"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${COLORS.ink3}">${fmt(v,0)}</text>`;});
-  vals.forEach((v,i)=>{if(i===0)return;const x=m.l+slot*i+(slot-bw)/2;const sel=i===o.sel;
+  vals.forEach((v,i)=>{if(i===0)return;var x=m.l+slot*i+(slot-bw)/2;var sel=i===o.sel;
     s+=`<g data-wk="${i}"><rect x="${m.l+slot*i}" y="${m.t}" width="${slot}" height="${ph}" fill="${sel?'#eef3fd':'transparent'}"/><rect x="${x}" y="${Math.min(y(v),y(0))}" width="${bw}" height="${Math.max(1,Math.abs(y(v)-y(0)))}" rx="2" fill="${v<0?COLORS.neg:COLORS.pos}" opacity="${sel?1:.6}"/><title>${cats[i]}: ${sg(v,1)} 万分钟（点击切换）</title></g>`;
     if(i%2===1||i===cats.length-1||sel)s+=`<text x="${x+bw/2}" y="${H-m.b+16}" font-size="10" text-anchor="middle" fill="${sel?COLORS.acc:COLORS.ink3}" font-weight="${sel?600:400}">${cats[i]}</text>`;});
   el(id).innerHTML=svg(W,H,s);
 }
 
 function renderTrends(sel){
-  const cats=D.map(r=>r.w.split('–')[0]);
+  var cats=D.map(r=>r.w.split('–')[0]);
   lineChart('c1',cats,[{name:'AIGC 千曝时长',data:MS.map(m=>m.k),c:COLORS.acc},{name:'UGC 千曝时长',data:MS.map(m=>m.uk),c:COLORS.ugc}],{sel,u:' 分钟'});
   lineChart('c2',cats,[{name:'AIGC 曝光份额',data:MS.map(m=>m.share*100),c:COLORS.acc},{name:'新内容（0–7 天）曝光占比',data:MS.map(m=>m.newShare*100),c:COLORS.warn}],{sel,u:'%'});
   barChart('c3',cats,MS.map(m=>m.T/1e4),{sel});
@@ -644,35 +703,155 @@ function renderTrends(sel){
 
 function render(){
   wkSel.value=S.i;baseSel.value=S.mode;
-  const c=MS[S.i],b=baseOf(S.i,S.mode),o=decomp(c,b);
+  var c=MS[S.i],b=baseOf(S.i,S.mode),o=decomp(c,b);
   renderKpis(c,b);renderSummary(c,b,o);renderFocus(c,b,o);renderTree(c,b,o);renderWaterfall(c,b,o);renderRank(c,b,o);renderLens(c,b,o);renderAlerts(c,b,o);renderHeat(S.i);renderTrends(S.i);
   history.replaceState(null,'',`#w=${S.i}&b=${S.mode}&f=${S.f}`);
 }
 
-document.addEventListener('click',e=>{
-  const w=e.target.closest('[data-wk]'),f=e.target.closest('[data-f]');
+window.__h=e=>{
+  var w=e.target.closest('[data-wk]'),f=e.target.closest('[data-f]');
   if(!w&&!f)return;
   if(w){S.i=+w.dataset.wk;if(!f)S.mode='prev';}
   if(f&&F[f.dataset.f]){
     S.f=f.dataset.f;
-    const panel=el('focusPanel').getBoundingClientRect();
+    var panel=el('focusPanel').getBoundingClientRect();
     if(!f.closest('#focusPanel')&&(panel.bottom<0||panel.top>innerHeight))el('jump').style.display='block';
   }
   render();
-});
-document.body.insertAdjacentHTML('beforeend','<div id="jump">查看聚焦指标详情 ↑</div>');
+};
+document.addEventListener('click',window.__h);
+if(!document.getElementById('jump'))document.body.insertAdjacentHTML('beforeend','<div id="jump">查看聚焦指标详情 ↑</div>');
 el('jump').onclick=()=>{el('focusPanel').scrollIntoView({behavior:'smooth',block:'start'});el('jump').style.display='none';};
-addEventListener('scroll',()=>{const r=el('focusPanel').getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)el('jump').style.display='none';},{passive:true});
-document.addEventListener('keydown',e=>{
+window.__s=()=>{var r=el('focusPanel').getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)el('jump').style.display='none';};
+addEventListener('scroll',window.__s,{passive:true});
+window.__k=e=>{
   if(e.target.tagName==='SELECT')return;
   if(e.key==='ArrowLeft')setW(S.i-1);
   else if(e.key==='ArrowRight')setW(S.i+1);
-  else if(e.key==='Escape'||e.key==='Backspace'){const p=F[S.f].parent;if(p){e.preventDefault();setF(p);}}
-});
+  else if(e.key==='Escape'||e.key==='Backspace'){var p=F[S.f].parent;if(p){e.preventDefault();setF(p);}}
+};
+document.addEventListener('keydown',window.__k);
 wkSel.onchange=()=>{S.i=+wkSel.value;render();};
 baseSel.onchange=()=>{S.mode=baseSel.value;render();};
-(()=>{const h=new URLSearchParams(location.hash.slice(1));const w=+h.get('w');if(w>=1&&w<D.length)S.i=w;if(h.get('b')==='avg4')S.mode='avg4';if(F[h.get('f')])S.f=h.get('f');})();
+(()=>{var h=new URLSearchParams(location.hash.slice(1));var w=+h.get('w');if(w>=1&&w<D.length)S.i=w;if(h.get('b')==='avg4')S.mode='avg4';if(F[h.get('f')])S.f=h.get('f');})();
 render();
 </script>
+
+<script id="editor">
+(function(){
+  var KEY_CSS='aigc_css',KEY_JS='aigc_js';
+  var styleEl=document.getElementById('app');
+  var DEFAULT_CSS=styleEl.textContent;
+  var DEFAULT_JS=document.getElementById('main').textContent;
+  var btn=document.getElementById('editBtn'),ov=document.getElementById('editOverlay'),
+      pnlCss=document.getElementById('pnl-css'),pnlJs=document.getElementById('pnl-js'),
+      cssArea=document.getElementById('cssSrc'),jsArea=document.getElementById('jsSrc'),
+      indCss=document.getElementById('indCss'),indJs=document.getElementById('indJs'),
+      editBar=document.getElementById('editBar'),status=document.getElementById('eoStatus'),
+      applyBtn=document.getElementById('applyBtn');
+  var tab='css';
+
+  function setStatus(m,err){status.textContent=m;status.className=err?'err':'';}
+  function debounce(fn,ms){var t;return function(){clearTimeout(t);t=setTimeout(fn,ms);};}
+  function refreshInd(){
+    var isC=localStorage.getItem(KEY_CSS)!=null,isJ=localStorage.getItem(KEY_JS)!=null;
+    indCss.className=isC?'u':'on';indCss.innerHTML='<span class="dot"></span>样式：'+(isC?'已自定义':'默认');
+    indJs.className=isJ?'u':'on';indJs.innerHTML='<span class="dot"></span>脚本：'+(isJ?'已自定义':'默认');
+    editBar.classList.toggle('show',isC||isJ);
+  }
+  function getListeners(){
+    return [['click',window.__h],['scroll',window.__s],['keydown',window.__k]];
+  }
+  function unbind(){
+    getListeners().forEach(function(p){if(p[1])document.removeEventListener(p[0],p[1],p[0]==='scroll'?{passive:true}:undefined);});
+  }
+  function evalJs(src){
+    // 进独立作用域执行，避免 const 重复声明问题（脚本已全部 var 化，safe）
+    var fn=new Function(src); fn.call(window);
+  }
+
+  // ---- 启动时应用本地自定义 ----
+  window.__applyCustom=function(){
+    var c=localStorage.getItem(KEY_CSS);
+    if(c)styleEl.textContent=c;
+    var j=localStorage.getItem(KEY_JS);
+    if(j){unbind();try{evalJs(j);}catch(e){console.warn('自定义脚本加载失败',e);}}
+    refreshInd();
+  };
+
+  btn.onclick=function(){
+    ov.hidden=false;
+    tab='css';switchTab();
+    cssArea.value=styleEl.textContent;
+    jsArea.value=localStorage.getItem(KEY_JS)||DEFAULT_JS;
+    setStatus('');
+  };
+  ov.onclick=function(e){if(e.target===ov)close();};
+  document.getElementById('editClose').onclick=close;
+  function close(){ov.hidden=true;}
+
+  function switchTab(){
+    document.querySelectorAll('.eo-tabs .tab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab);});
+    pnlCss.hidden=tab!=='css';pnlJs.hidden=tab!=='js';
+    applyBtn.textContent=tab==='css'?'保存样式并生效':'应用脚本并生效';
+    document.getElementById('eoHint').textContent=
+      tab==='css'?'CSS 改动实时生效，点「保存样式并生效」持久化':'脚本改动点「应用脚本并生效」，出错自动回退，不保存';
+  }
+  document.querySelectorAll('.eo-tabs .tab').forEach(function(b){
+    b.onclick=function(){tab=b.dataset.tab;switchTab();};
+  });
+
+  // CSS 实时预览
+  cssArea.addEventListener('input',debounce(function(){
+    styleEl.textContent=cssArea.value;
+    setStatus('CSS 已实时预览，点「保存样式并生效」持久化');
+  },250));
+
+  applyBtn.onclick=function(){
+    if(tab==='css'){
+      localStorage.setItem(KEY_CSS,cssArea.value);
+      styleEl.textContent=cssArea.value;
+      refreshInd();setStatus('样式已保存并生效');
+    }else{
+      var src=jsArea.value;
+      unbind();
+      try{
+        evalJs(src);
+        localStorage.setItem(KEY_JS,src);
+        refreshInd();setStatus('脚本已应用并保存');
+      }catch(e){
+        var prev=localStorage.getItem(KEY_JS);
+        try{unbind();evalJs(prev||DEFAULT_JS);}catch(e2){location.reload();}
+        setStatus('脚本有错误：'+e.message+'（已回退到上一个可用版本）','err');
+      }
+    }
+  };
+
+  document.getElementById('resetBarBtn').onclick=function(){resetAll();};
+  document.getElementById('resetBtn').onclick=function(){resetAll();};
+  function resetAll(){
+    if(!confirm('确认恢复默认样式和脚本？当前自定义会被清除。'))return;
+    localStorage.removeItem(KEY_CSS);localStorage.removeItem(KEY_JS);
+    location.reload();
+  }
+
+  // 导出当前编辑结果为一个自包含 HTML
+  document.getElementById('dlBtn').onclick=function(){
+    var css=cssArea.value,js=jsArea.value;
+    var html='<!doctype html>\n'+document.documentElement.outerHTML;
+    html=html.replace(/<style id="app">[\s\S]*?<\/style>/,function(){return '<style id="app">'+css+'</style>';});
+    html=html.replace(/<script id="main">[\s\S]*?<\/script>/,function(){return '<script id="main">'+js+'<\/script>';});
+    html=html.replace(/<script id="boot">[\s\S]*?<\/script>/,'');
+    var blob=new Blob([html],{type:'text/html;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='AIGC周度转化监测看板-自定义版.html';document.body.appendChild(a);a.click();
+    setStatus('已导出 HTML（含当前样式与脚本）');
+  };
+})();
+</script>
+<script id="boot">
+(function(){ if(window.__applyCustom)window.__applyCustom(); })();
+</script>
+
 </body>
 </html>
