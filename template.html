@@ -100,65 +100,60 @@ tr[data-f]:hover td{background:#f7f8fa}
 #jump{position:fixed;right:24px;bottom:24px;background:var(--ink);color:#fff;font-size:13px;padding:8px 14px;border-radius:20px;cursor:pointer;display:none;z-index:9}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.grid2,.grid2.wide,.fgrid{grid-template-columns:1fr}.alerts{grid-template-columns:1fr}}
 
-/* ===== 编辑模式 ===== */
-#editBtn{position:fixed;top:14px;right:16px;z-index:20;font:inherit;font-size:13px;padding:7px 14px;
+/* ===== 数据口径菜单 ===== */
+#dlMenuBtn{position:fixed;top:14px;right:16px;z-index:20;font:inherit;font-size:13px;padding:7px 14px;
   background:#1d2129;color:#fff;border:none;border-radius:8px;cursor:pointer}
-#editBtn:hover{background:#333}
-#editBar{position:fixed;left:0;bottom:50px;z-index:15;display:none;gap:10px;align-items:center;
-  background:#fff;border:1px solid #e5e6eb;border-radius:0 8px 8px 0;border-left:none;padding:8px 14px;font-size:12px;color:#4e5969}
-#editBar.show{display:flex}
-#editBar .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
-#editBar .on .dot{background:#2f8f6b}
-#editBar .u .dot{background:#c98a12}
-#editOverlay{position:fixed;inset:0;z-index:40;background:rgba(29,33,41,.5);display:flex;align-items:stretch;justify-content:center;padding:52px 24px 24px}
-#editOverlay[hidden]{display:none}
-.eo{background:#fff;border-radius:10px;border:1px solid #e5e6eb;width:min(920px,96vw);display:flex;flex-direction:column;overflow:hidden}
-.eo-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #e5e6eb;flex-wrap:wrap}
-.eo-tabs{display:flex;gap:4px}
-.eo-tabs button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;color:#4e5969}
-.eo-tabs button.on{background:#eef3fd;color:#3b6fd8;font-weight:600}
-.eo-actions{display:flex;gap:8px;align-items:center}
-.eo-actions button,.eo-foot button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid #e5e6eb;border-radius:6px;background:#fff;cursor:pointer;color:#1d2129}
-.eo-actions button.primary,.eo-foot button.primary{background:#3b6fd8;border-color:#3b6fd8;color:#fff}
-.eo-body{flex:1;display:flex;min-height:0}
-.eo-panel{flex:1;display:flex;flex-direction:column;min-height:0}
-.eo-panel[hidden]{display:none}
-.eo-panel textarea{flex:1;border:none;outline:none;padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  font-size:12.5px;line-height:1.6;color:#1d2129;resize:none;background:#fafbfc}
-.eo-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #e5e6eb;flex-wrap:wrap}
-#eoStatus{font-size:12px;color:#4e5969}
-#eoStatus.err{color:#c8463c}
-#eoHint{font-size:12px;color:#86909c}
+#dlMenuBtn:hover{background:#333}
+#dlMenu{position:fixed;top:50px;right:16px;z-index:50;width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 70px);
+  display:none;flex-direction:column;background:#fff;border:1px solid #e5e6eb;border-radius:10px;overflow:hidden}
+#dlMenu.show{display:flex}
+.dm-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;
+  border-bottom:1px solid #e5e6eb;flex-wrap:wrap}
+.dm-head .t{font-weight:600;font-size:13.5px}
+.dm-head .g{font-size:12px;color:#86909c}
+.dm-body{overflow:auto;padding:8px 0}
+.dm-empty{padding:16px;color:#86909c;font-size:12.5px;text-align:center}
+.dm-search input{width:100%;font:inherit;font-size:12.5px;padding:6px 10px;border:1px solid #e5e6eb;border-radius:6px;outline:none;margin:8px 10px 4px}
+.dm-group{border-bottom:1px solid #f0f1f4}
+.dm-group>button{display:flex;justify-content:space-between;gap:8px;width:100%;font:inherit;font-size:13px;font-weight:600;
+  padding:9px 14px;background:none;border:none;border-radius:0;cursor:pointer;color:#1d2129;text-align:left}
+.dm-group>button:hover{background:#f7f8fa}
+.dm-group>button .cnt{font-size:11px;color:#86909c;font-weight:400}
+.dm-group .chev{transition:transform .15s;color:#86909c}
+.dm-group.open .chev{transform:rotate(90deg)}
+.dm-item{padding:0 14px 12px;display:none}
+.dm-group.open .dm-item{display:block}
+.dm-item .nm{font-size:12.5px;color:#4e5969;cursor:pointer;padding:5px 8px 5px 18px;border-radius:6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.dm-item .nm:hover{background:#f7f8fa}
+.dm-item .nm.on{color:#3b6fd8;font-weight:600}
+#dmDetail{display:none;margin:8px 14px 12px;border:1px solid #e5e6eb;border-radius:8px;overflow:hidden}
+#dmDetail.show{display:block}
+.dmd-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#f7f8fa;
+  border-bottom:1px solid #e5e6eb;font-size:12.5px;color:#4e5969}
+.dmd-head button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #c9cdd4;border-radius:6px;background:#fff;cursor:pointer;color:#1d2129}
+.dmd-head button:hover{background:#eef3fd;border-color:#3b6fd8;color:#3b6fd8}
+.dmd-body{max-height:300px;overflow:auto}
+.dmd-body pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.55;
+  padding:12px 14px;margin:0;color:#1d2129;white-space:pre}
+.dmd-body .md{font-size:11.5px;color:#86909c}
+.dmd-foot{display:flex;justify-content:space-between;padding:8px 14px 12px;gap:8px}
+.dmd-foot button{font:inherit;font-size:12.5px;padding:6px 12px;border:1px solid #e5e6eb;border-radius:6px;background:#fff;cursor:pointer;color:#1d2129}
+.dmd-foot button.primary{background:#3b6fd8;border-color:#3b6fd8;color:#fff}
 </style>
 </head>
 <body>
 
-<button id="editBtn">编辑模式</button>
-<div id="editBar">
-  <span id="indCss" class="on"><span class="dot"></span>样式：默认</span>
-  <span id="indJs" class="on"><span class="dot"></span>脚本：默认</span>
-  <button class="ghost" id="resetBarBtn" style="font-size:12px;border:1px solid #e5e6eb;border-radius:6px;background:#fff;padding:3px 10px;cursor:pointer">恢复默认</button>
-</div>
-<div id="editOverlay" hidden>
-  <div class="eo">
-    <div class="eo-head">
-      <div class="eo-tabs">
-        <button class="tab on" data-tab="css">样式 CSS</button>
-        <button class="tab" data-tab="js">脚本 JS</button>
-      </div>
-      <div class="eo-actions">
-        <span id="eoHint">CSS 改动实时生效；脚本改动点击下方「应用脚本」生效，出错自动回退</span>
-        <button id="dlBtn">导出 HTML</button>
-        <button id="resetBtn">恢复默认</button>
-        <button id="editClose" class="primary">关闭</button>
-      </div>
+<button id="dlMenuBtn">数据口径 SQL</button>
+<div id="dlMenu">
+  <div class="dm-head">
+    <div>
+      <div class="t">指标数据口径（SQL）</div>
+      <div class="g">每个指标对应底层取数代码 · 点击查看/复制</div>
     </div>
-    <div class="eo-body">
-      <div class="eo-panel" id="pnl-css"><textarea id="cssSrc" spellcheck="false" placeholder="/* 修改覆盖默认样式，实时生效 */"></textarea></div>
-      <div class="eo-panel" id="pnl-js" hidden><textarea id="jsSrc" spellcheck="false" class="mono" placeholder="// 修改后点击下方「应用脚本」生效"></textarea></div>
-    </div>
-    <div class="eo-foot"><span id="eoStatus"></span><button id="applyBtn" class="primary">保存样式并生效</button></div>
+    <button style="font:inherit;font-size:12.5px;padding:5px 12px;border:1px solid #e5e6eb;border-radius:6px;background:#fff;cursor:pointer" id="dmClose">关闭</button>
   </div>
+  <div class="dm-search"><input id="dmSearch" placeholder="搜索指标名称或口径关键词…"></div>
+  <div class="dm-body" id="dmBody"></div>
 </div>
 
 <div class="wrap">
@@ -737,121 +732,154 @@ baseSel.onchange=()=>{S.mode=baseSel.value;render();};
 render();
 </script>
 
-<script id="editor">
+<script id="dlmenu">
 (function(){
-  var KEY_CSS='aigc_css',KEY_JS='aigc_js';
-  var styleEl=document.getElementById('app');
-  var DEFAULT_CSS=styleEl.textContent;
-  var DEFAULT_JS=document.getElementById('main').textContent;
-  var btn=document.getElementById('editBtn'),ov=document.getElementById('editOverlay'),
-      pnlCss=document.getElementById('pnl-css'),pnlJs=document.getElementById('pnl-js'),
-      cssArea=document.getElementById('cssSrc'),jsArea=document.getElementById('jsSrc'),
-      indCss=document.getElementById('indCss'),indJs=document.getElementById('indJs'),
-      editBar=document.getElementById('editBar'),status=document.getElementById('eoStatus'),
-      applyBtn=document.getElementById('applyBtn');
-  var tab='css';
+  var btn=document.getElementById('dlMenuBtn'),
+      box=document.getElementById('dlMenu'),
+      body=document.getElementById('dmBody'),
+      search=document.getElementById('dmSearch');
+  var sel=null;
 
-  function setStatus(m,err){status.textContent=m;status.className=err?'err':'';}
-  function debounce(fn,ms){var t;return function(){clearTimeout(t);t=setTimeout(fn,ms);};}
-  function refreshInd(){
-    var isC=localStorage.getItem(KEY_CSS)!=null,isJ=localStorage.getItem(KEY_JS)!=null;
-    indCss.className=isC?'u':'on';indCss.innerHTML='<span class="dot"></span>样式：'+(isC?'已自定义':'默认');
-    indJs.className=isJ?'u':'on';indJs.innerHTML='<span class="dot"></span>脚本：'+(isJ?'已自定义':'默认');
-    editBar.classList.toggle('show',isC||isJ);
+  var GROUPS=[
+    {g:'核心结果指标',items:[
+      {n:'AIGC 周总时长',sql:`-- 指标：AIGC 周总时长（分钟）
+-- 来源：261109-全站转化大数-看趋势.xlsx  AIGC时长_分钟 按周一~周日求和
+SELECT SUM(aigc_duration_min) AS aigc_total_duration_min
+FROM (
+  SELECT dt,
+         duration_s/60 AS aigc_duration_min   -- 秒 -> 分钟
+  FROM tmp.aigc_content_daily
+  WHERE content_type='AIGC'
+    AND dt BETWEEN '{start}' AND '{end}'
+) t;`},
+      {n:'AIGC 千曝时长',sql:`-- 指标：AIGC 千曝时长（分钟）= 总时长 / 曝光 * 1000
+-- 等价：点击率 × 单点击时长(分钟) × 1000
+SELECT SUM(duration_min)/SUM(expose_cnt)*1000 AS qb_duration_min
+FROM (
+  SELECT dt,
+         duration_s/60 AS duration_min,
+         expose_cnt
+  FROM tmp.aigc_content_daily
+  WHERE content_type='AIGC' AND dt BETWEEN '{start}' AND '{end}'
+) t;`},
+      {n:'AIGC 点击率',sql:`-- 指标：AIGC 点击率 = 点击 / 曝光
+SELECT SUM(click_cnt)/SUM(expose_cnt) AS ctr
+FROM tmp.aigc_content_daily
+WHERE content_type='AIGC' AND dt BETWEEN '{start}' AND '{end}';`},
+      {n:'AIGC 单点击时长',sql:`-- 指标：AIGC 单点击时长（秒）= 总时长(秒) / 点击
+SELECT SUM(duration_s)/SUM(click_cnt) AS per_click_dur_s
+FROM tmp.aigc_content_daily
+WHERE content_type='AIGC' AND dt BETWEEN '{start}' AND '{end}';`},
+      {n:'AIGC 日发布量/有曝光文章数',sql:`-- 指标：AIGC 日发布量、有曝光文章数
+SELECT dt,
+       SUM(pub_cnt)        AS aigc_publish_cnt,
+       SUM(expose_article_cnt) AS aigc_expose_article_cnt
+FROM tmp.aigc_content_daily
+WHERE content_type='AIGC' AND dt BETWEEN '{start}' AND '{end}'
+GROUP BY dt;`}
+    ]},
+    {g:'大盘与份额',items:[
+      {n:'大盘曝光（全站内容曝光）',sql:`-- 大盘曝光 = AIGC 曝光 / AIGC 曝光占比
+SELECT SUM(a.expose_cnt / a.share_pct) AS site_content_expose
+FROM tmp.aigc_daily_meta a
+WHERE a.dt BETWEEN '{start}' AND '{end}';`},
+      {n:'AIGC 曝光份额',sql:`-- 指标：AIGC 曝光份额 = AIGC 曝光 / 大盘内容曝光
+SELECT SUM(A.aigc_expose)/SUM(A.site_expose) AS aigc_share
+FROM tmp.aigc_site_share_daily A
+WHERE A.dt BETWEEN '{start}' AND '{end}';`}
+    ]},
+    {g:'效率归因',items:[
+      {n:'UGC 千曝时长（对照）',sql:`-- UGC 千曝时长，作为大盘共性对照
+SELECT SUM(duration_min)/SUM(expose_cnt)*1000 AS ugc_qb_duration_min
+FROM (
+  SELECT duration_s/60 AS duration_min, expose_cnt
+  FROM tmp.ugc_content_daily
+  WHERE dt BETWEEN '{start}' AND '{end}'
+) t;`},
+      {n:'新内容（0-7天）千曝时长',sql:`-- 新内容 = 发布 0~7 天，来源：261110-AIGC分发布天数每日表现.xlsx
+-- 千曝时长(分钟) = Σ(0天,1天,2-3天,4-7天四档时长)/曝光*1000
+SELECT SUM(duration_min)/SUM(expose_cnt)*1000 AS new_content_qb_duration_min
+FROM tmp.aigc_content_age_daily
+WHERE age_bucket IN ('0天','1天','2-3天','4-7天')
+  AND dt BETWEEN '{start}' AND '{end}';`},
+      {n:'新内容曝光占比',sql:`-- 新内容曝光占比 = 0-7天曝光 / AIGC 全量曝光
+SELECT SUM(CASE WHEN age_bucket IN ('0天','1天','2-3天','4-7天') THEN expose_cnt END)
+       / SUM(expose_cnt) AS new_share
+FROM tmp.aigc_content_age_daily
+WHERE dt BETWEEN '{start}' AND '{end}';`},
+      {n:'老内容（8天+）千曝时长',sql:`-- 老内容 = 发布 8 天以上（8-14 / 15-30 / 31-90 / 90+ 四档）
+SELECT SUM(duration_min)/SUM(expose_cnt)*1000 AS old_content_qb_duration_min
+FROM tmp.aigc_content_age_daily
+WHERE age_bucket IN ('8-14天','15-30天','31-90天','90天+')
+  AND dt BETWEEN '{start}' AND '{end}';`}
+    ]},
+    {g:'渠道（首页/搜索/其他）',items:[
+      {n:'首页曝光占比',sql:`-- 指标：AIGC 首页曝光占比 = 首页曝光 / AIGC 全站曝光
+SELECT SUM(home_expose_cnt)/SUM(expose_cnt) AS home_share
+FROM tmp.aigc_content_daily
+WHERE content_type='AIGC' AND dt BETWEEN '{start}' AND '{end}';`},
+      {n:'搜索千曝时长',sql:`-- 指标：AIGC 搜索千曝时长
+SELECT SUM(search_duration_min)/SUM(search_expose_cnt)*1000 AS search_qb_duration_min
+FROM tmp.aigc_channel_daily
+WHERE dt BETWEEN '{start}' AND '{end}';`}
+    ]}
+  ];
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function render(filter){
+    filter=(filter||'').trim().toLowerCase();
+    var html='';
+    GROUPS.forEach(function(grp,gi){
+      var items=grp.items.filter(function(it){
+        return !filter||it.n.toLowerCase().indexOf(filter)>=0||it.sql.toLowerCase().indexOf(filter)>=0;
+      });
+      if(!items.length)return;
+      html+='<div class="dm-group" data-g="'+gi+'">'
+        +'<button><span>'+grp.g+'</span><span class="cnt">'+items.length+' 项 <span class="chev">›</span></span></button>';
+      items.forEach(function(it,ii){
+        html+='<div class="dm-item"><div class="nm" data-k="'+gi+'-'+ii+'"><span>'+esc(it.n)+'</span><span class="cnt" style="font-size:11px">查看 ›</span></div></div>';
+      });
+      html+='</div>';
+    });
+    body.innerHTML=html||'<div class="dm-empty">无匹配指标</div>';
+    body.querySelectorAll('.dm-group>button').forEach(function(b){
+      b.onclick=function(){b.parentElement.classList.toggle('open');};
+    });
+    body.querySelectorAll('.nm').forEach(function(nm){
+      nm.onclick=function(){
+        body.querySelectorAll('.nm').forEach(function(x){x.classList.remove('on');});
+        nm.classList.add('on');
+        var g=+nm.dataset.k.split('-')[0], i=+nm.dataset.k.split('-')[1];
+        showDetail(GROUPS[g].items[i]);
+        sel={g:g,i:i};
+      };
+    });
   }
-  function getListeners(){
-    return [['click',window.__h],['scroll',window.__s],['keydown',window.__k]];
-  }
-  function unbind(){
-    getListeners().forEach(function(p){if(p[1])document.removeEventListener(p[0],p[1],p[0]==='scroll'?{passive:true}:undefined);});
-  }
-  function evalJs(src){
-    // 进独立作用域执行，避免 const 重复声明问题（脚本已全部 var 化，safe）
-    var fn=new Function(src); fn.call(window);
+  function showDetail(it){
+    var old=document.getElementById('dmDetail');
+    if(old)old.remove();
+    var d=document.createElement('div');d.id='dmDetail';d.className='show';
+    d.innerHTML='<div class="dmd-head"><span>'+esc(it.n)+'</span>'
+      +'<div><button data-a="copy">复制</button><button data-a="close">×</button></div></div>'
+      +'<div class="dmd-body"><pre>'+esc(it.sql)+'</pre></div>'
+      +'<div class="dmd-foot"><button class="primary" data-a="copy">复制 SQL</button></div>';
+    body.appendChild(d);
+    d.querySelector('[data-a="close"]').onclick=function(){d.remove();sel=null;};
+    d.querySelectorAll('[data-a="copy"]').forEach(function(btn){
+      btn.onclick=function(){
+        try{navigator.clipboard.writeText(it.sql);btn.textContent='已复制 ✓';}
+        catch(e){var t=document.createElement('textarea');t.value=it.sql;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();btn.textContent='已复制 ✓';}
+        setTimeout(function(){btn.textContent='复制';},1500);
+      };
+    });
   }
 
-  // ---- 启动时应用本地自定义 ----
-  window.__applyCustom=function(){
-    var c=localStorage.getItem(KEY_CSS);
-    if(c)styleEl.textContent=c;
-    var j=localStorage.getItem(KEY_JS);
-    if(j){unbind();try{evalJs(j);}catch(e){console.warn('自定义脚本加载失败',e);}}
-    refreshInd();
-  };
-
-  btn.onclick=function(){
-    ov.hidden=false;
-    tab='css';switchTab();
-    cssArea.value=styleEl.textContent;
-    jsArea.value=localStorage.getItem(KEY_JS)||DEFAULT_JS;
-    setStatus('');
-  };
-  ov.onclick=function(e){if(e.target===ov)close();};
-  document.getElementById('editClose').onclick=close;
-  function close(){ov.hidden=true;}
-
-  function switchTab(){
-    document.querySelectorAll('.eo-tabs .tab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab);});
-    pnlCss.hidden=tab!=='css';pnlJs.hidden=tab!=='js';
-    applyBtn.textContent=tab==='css'?'保存样式并生效':'应用脚本并生效';
-    document.getElementById('eoHint').textContent=
-      tab==='css'?'CSS 改动实时生效，点「保存样式并生效」持久化':'脚本改动点「应用脚本并生效」，出错自动回退，不保存';
-  }
-  document.querySelectorAll('.eo-tabs .tab').forEach(function(b){
-    b.onclick=function(){tab=b.dataset.tab;switchTab();};
+  btn.onclick=function(){box.classList.toggle('show');render(search.value);};
+  document.getElementById('dmClose').onclick=function(){box.classList.remove('show');};
+  search.addEventListener('input',function(){render(search.value);});
+  document.addEventListener('click',function(e){
+    if(!box.contains(e.target)&&e.target!==btn&&!btn.contains(e.target))box.classList.remove('show');
   });
-
-  // CSS 实时预览
-  cssArea.addEventListener('input',debounce(function(){
-    styleEl.textContent=cssArea.value;
-    setStatus('CSS 已实时预览，点「保存样式并生效」持久化');
-  },250));
-
-  applyBtn.onclick=function(){
-    if(tab==='css'){
-      localStorage.setItem(KEY_CSS,cssArea.value);
-      styleEl.textContent=cssArea.value;
-      refreshInd();setStatus('样式已保存并生效');
-    }else{
-      var src=jsArea.value;
-      unbind();
-      try{
-        evalJs(src);
-        localStorage.setItem(KEY_JS,src);
-        refreshInd();setStatus('脚本已应用并保存');
-      }catch(e){
-        var prev=localStorage.getItem(KEY_JS);
-        try{unbind();evalJs(prev||DEFAULT_JS);}catch(e2){location.reload();}
-        setStatus('脚本有错误：'+e.message+'（已回退到上一个可用版本）','err');
-      }
-    }
-  };
-
-  document.getElementById('resetBarBtn').onclick=function(){resetAll();};
-  document.getElementById('resetBtn').onclick=function(){resetAll();};
-  function resetAll(){
-    if(!confirm('确认恢复默认样式和脚本？当前自定义会被清除。'))return;
-    localStorage.removeItem(KEY_CSS);localStorage.removeItem(KEY_JS);
-    location.reload();
-  }
-
-  // 导出当前编辑结果为一个自包含 HTML
-  document.getElementById('dlBtn').onclick=function(){
-    var css=cssArea.value,js=jsArea.value;
-    var html='<!doctype html>\n'+document.documentElement.outerHTML;
-    html=html.replace(/<style id="app">[\s\S]*?<\/style>/,function(){return '<style id="app">'+css+'</style>';});
-    html=html.replace(/<script id="main">[\s\S]*?<\/script>/,function(){return '<script id="main">'+js+'<\/script>';});
-    html=html.replace(/<script id="boot">[\s\S]*?<\/script>/,'');
-    var blob=new Blob([html],{type:'text/html;charset=utf-8'});
-    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download='AIGC周度转化监测看板-自定义版.html';document.body.appendChild(a);a.click();
-    setStatus('已导出 HTML（含当前样式与脚本）');
-  };
 })();
-</script>
-<script id="boot">
-(function(){ if(window.__applyCustom)window.__applyCustom(); })();
-</script>
-
-</body>
+</script></body>
 </html>
